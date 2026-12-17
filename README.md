@@ -1,0 +1,52 @@
+# skqe-guide
+
+The SkQE error guide: one page per check code of [SkQE](https://github.com/cecell/skyrim-query-engine), published at
+<https://cecell-software.github.io/skqe-guide/>.
+
+## Build
+
+Python 3, no packages.
+
+    python tools/build.py            # writes site/ (not committed)
+    python tools/check_public.py     # public-text rules; fails on any problem
+    python tools/check_truth.py     # no effect claim without an evidence row; fails on any problem
+    python tools/check_links.py --http
+    python tools/serve.py            # http://127.0.0.1:8123/skqe-guide/
+
+The output is deterministic. GitHub Actions (`.github/workflows/pages.yml`) builds, checks and deploys.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `data/catalog.json` | facts taken from SkQE: rules, tiers, fields, checks |
+| `data/evidence_public.csv` | what the Creation Kit and the game were found to do, as plain sentences |
+| `data/field_notes.csv` | the value a rule judges, where SkQE's rule does not name it, and when it applies |
+| `data/sql_candidates.csv` | queries measured to differ from the check; their pages say they list candidates |
+| `data/check_codes.csv` | the code registry: append-only, a number is never reused |
+| `content/` | hand-written pages and the style and scripts |
+| `tools/` | generator and checks |
+
+`/fields/<record type>/<subrecord>/` is reserved for field pages, which are not built yet.
+
+## Updating from a new SkQE
+
+    python tools/extract.py --skqe <skqe checkout> --tiers <check_tiers.csv> --skqe-w <skqe-w> --released-db <db>
+
+`<db>` is a small database built with the released `skqe build-db`, so the SQL on the pages names only columns a
+reader has. Then run `tools/test_commands.py` (it needs a game installation and runs every command and query shape
+shown on the pages) and build. Release and address constants are at the top of `tools/build.py`.
+
+A new check gets the next free number of its family. Never edit or remove a line of `data/check_codes.csv`.
+
+## Rules for text
+
+True before complete: a consequence is stated only where there is evidence for it, and every code page says whether
+its effect is confirmed. "Confirmed" comes only from a row of `data/evidence_public.csv`;
+`tools/check_truth.py` enforces that, and `tools/check_public.py` enforces what must not appear.
+
+## Licence
+
+The text of the guide is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Names taken
+from SkQE's catalog keep their own terms, including the Mozilla Public License 2.0 (`LICENSES/MPL-2.0.txt`); see the
+guide's "About and licences" page.

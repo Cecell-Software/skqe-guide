@@ -1,0 +1,5 @@
+site/
+__pycache__/
+*.pyc
+*.db
+tools/private_patterns.txt
