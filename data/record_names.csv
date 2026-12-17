@@ -1,0 +1,135 @@
+record_type,name
+AACT,Action
+ACHR,Placed actor
+ACTI,Activator
+ADDN,Addon node
+ALCH,Potion or food
+AMMO,Ammunition
+ANIO,Animated object
+APPA,Apparatus
+ARMA,Armor addon
+ARMO,Armor
+ARTO,Art object
+ASPC,Acoustic space
+ASTP,Association type
+AVIF,Actor value information
+BOOK,Book
+BPTD,Body part data
+CAMS,Camera shot
+CELL,Cell
+CLAS,Class
+CLDC,CLDC (name not established)
+CLFM,Color
+CLMT,Climate
+COBJ,Constructible object (recipe)
+COLL,Collision layer
+CONT,Container
+CPTH,Camera path
+CSTY,Combat style
+DEBR,Debris
+DIAL,Dialogue topic
+DLBR,Dialogue branch
+DLVW,Dialogue view
+DOBJ,Default object manager
+DOOR,Door
+DUAL,Dual cast data
+ECZN,Encounter zone
+EFSH,Effect shader
+ENCH,Enchantment
+EQUP,Equip slot
+EXPL,Explosion
+EYES,Eyes
+FACT,Faction
+FLOR,Flora
+FLST,Form list
+FSTP,Footstep
+FSTS,Footstep set
+FURN,Furniture
+GLOB,Global variable
+GMST,Game setting
+GRAS,Grass
+HAIR,Hair
+HAZD,Hazard
+HDPT,Head part
+IDLE,Idle animation
+IDLM,Idle marker
+IMAD,Image space adapter
+IMGS,Image space
+INFO,Dialogue response
+INGR,Ingredient
+IPCT,Impact
+IPDS,Impact data set
+KEYM,Key
+KYWD,Keyword
+LAND,Landscape
+LCRT,Location reference type
+LCTN,Location
+LENS,Lens flare
+LGTM,Lighting template
+LIGH,Light
+LSCR,Load screen
+LTEX,Landscape texture
+LVLI,Leveled item
+LVLN,Leveled actor
+LVSP,Leveled spell
+MATO,Material object
+MATT,Material type
+MESG,Message
+MGEF,Magic effect
+MISC,Miscellaneous item
+MOVT,Movement type
+MSTT,Movable static
+MUSC,Music type
+MUST,Music track
+NAVI,Navmesh information map
+NAVM,Navmesh
+NPC_,Actor (NPC or creature)
+OTFT,Outfit
+PACK,AI package
+PARW,Placed arrow
+PBAR,Placed barrier
+PBEA,Placed beam
+PCON,Placed cone or voice projectile
+PERK,Perk
+PFLA,Placed flame
+PGRE,Placed grenade
+PHZD,Placed hazard
+PLYR,Player reference
+PMIS,Placed missile
+PROJ,Projectile
+PWAT,Placeable water
+QUST,Quest
+RACE,Race
+REFR,Placed object reference
+REGN,Region
+RELA,Relationship
+REVB,Reverb parameters
+RFCT,Visual effect
+RGDL,Ragdoll
+SCEN,Scene
+SCOL,Static collection
+SCPT,Script (old format)
+SCRL,Scroll
+SHOU,Shout
+SLGM,Soul gem
+SMBN,Story manager branch node
+SMEN,Story manager event node
+SMQN,Story manager quest node
+SNCT,Sound category
+SNDR,Sound descriptor
+SOPM,Sound output model
+SOUN,Sound marker
+SPEL,Spell
+SPGD,Shader particle geometry
+STAT,Static object
+TACT,Talking activator
+TES4,Plugin header
+TREE,Tree
+TXST,Texture set
+VOLI,Volumetric lighting
+VTYP,Voice type
+WATR,Water type
+WEAP,Weapon
+WOOP,Word of power
+WRLD,Worldspace
+WTHR,Weather

@@ -1,18 +1,19 @@
-<h1>SkQE error guide</h1>
-<p>SkQE's checks look for faults in Skyrim SE plugins and asset files. Each check has its own code and its own page:
-what it looks for, where it looks, how to see the same data yourself, what can go wrong and how that is known.</p>
-<p class="release">{{skqew}}</p>
-<h2>Find a code</h2>
-<p>Type a code, an earlier check name, a record type or a field name in the box at the top of any page.</p>
-<h2>Families</h2>
-{{families}}
-<p><a href="types/index.html">Browse by record type</a></p>
-<h2>Fields</h2>
-<p><a href="fields/index.html">Every record type and subrecord</a>: how each value is stored, the names its numbers
-and bits have, what the Creation Kit was found to do with it, and which checks look at it. Also the
+<h1>SkQE encyclopedia and error guide</h1>
+<p>An encyclopedia of the record types and field signatures of Skyrim SE plugins, and a guide to the errors
+<a href="https://github.com/cecell/skyrim-query-engine">SkQE</a> looks for. Type a code, a record type or its name
+("weapon"), or a field name in the box at the top of any page.</p>
+<h2>Encyclopedia</h2>
+<p><a href="fields/index.html">Record types</a>: what each record holds, field by field, how every value is stored,
+what it may be, what the Creation Kit was found to do with it, and which errors concern it. Also the
 <a href="enums/index.html">value lists</a>, the <a href="flags/index.html">flag lists</a> and the
 <a href="functions/index.html">condition functions</a>.</p>
-<h2>Severity</h2>
+<h2>Errors</h2>
+<p>Each check has its own code and its own page.</p>
+<p class="release">{{skqew}}</p>
+<h3>Families</h3>
+{{families}}
+<p><a href="types/index.html">Checks by record type</a></p>
+<h3>Severity</h3>
 <ul>
 <li><a href="tiers/4/index.html">4 critical</a>: might crash, will crash, or damages data.</li>
 <li><a href="tiers/3/index.html">3 serious</a>: a real fault that is not a crash.</li>
@@ -20,7 +21,7 @@ and bits have, what the Creation Kit was found to do with it, and which checks l
 <li><a href="tiers/1/index.html">1 benign</a>: worth knowing, not a problem by itself.</li>
 </ul>
 <p>Severity tiers marked <em>proposed</em> have not been settled yet and may change.</p>
-<h2>What the effect labels mean</h2>
+<h3>What the effect labels mean</h3>
 <p>Every code page carries one of four labels. <strong>Effect confirmed</strong>: there is recorded evidence, for that
 record and field, of what a failing value does in the game or the Creation Kit; where only some failing values are
 covered, the page says which. <strong>No harmful effect known</strong>: the evidence shows the value is tolerated,

@@ -1,0 +1,225 @@
+{
+ "uint8": [
+  "uint8",
+  [
+   "uint8",
+   "hex_uint8",
+   "uint8_div100",
+   "color_rgba"
+  ],
+  [
+   "1 byte, one value per byte.",
+   "Range: 0 to 255.",
+   "Unsigned: the top bit is part of the number, so there are no negative values. Colour channels are four of these in a row."
+  ]
+ ],
+ "int8": [
+  "int8",
+  [
+   "int8"
+  ],
+  [
+   "1 byte, one value per byte.",
+   "Range: -128 to 127.",
+   "Signed, in two's complement: the byte FF is -1."
+  ]
+ ],
+ "uint16": [
+  "uint16",
+  [
+   "uint16",
+   "uint16_div100",
+   "uint16_div65535"
+  ],
+  [
+   "2 bytes, little-endian (lowest byte first).",
+   "Range: 0 to 65535.",
+   "Unsigned."
+  ]
+ ],
+ "int16": [
+  "int16",
+  [
+   "int16",
+   "int16_div100"
+  ],
+  [
+   "2 bytes, little-endian (lowest byte first).",
+   "Range: -32768 to 32767.",
+   "Signed: the bytes FF FF are -1."
+  ]
+ ],
+ "uint32": [
+  "uint32",
+  [
+   "uint32",
+   "uint32_div100"
+  ],
+  [
+   "4 bytes, little-endian (lowest byte first).",
+   "Range: 0 to 4294967295.",
+   "Unsigned."
+  ]
+ ],
+ "int32": [
+  "int32",
+  [
+   "int32",
+   "int32_div100"
+  ],
+  [
+   "4 bytes, little-endian (lowest byte first).",
+   "Range: -2147483648 to 2147483647.",
+   "Signed: FF FF FF FF is -1."
+  ]
+ ],
+ "uint64": [
+  "uint64",
+  [
+   "uint64"
+  ],
+  [
+   "8 bytes, little-endian (lowest byte first).",
+   "Range: 0 to 18446744073709551615.",
+   "Unsigned. Only the plugin header uses it."
+  ]
+ ],
+ "float32": [
+  "float32",
+  [
+   "float32",
+   "float32_disp_rad2deg",
+   "float_rad2deg",
+   "float_color255",
+   "float32_div100",
+   "float_default",
+   "float_default_rad2deg"
+  ],
+  [
+   "4 bytes, an IEEE 754 single precision number, little-endian.",
+   "It holds about 7 significant digits, so a value such as 0.8 is stored as the nearest number it can hold, 0.800000011920929.",
+   "It can also hold infinities and not-a-number patterns.",
+   "Some fields are angles stored in radians, or colour channels stored as fractions; SkQE's display form converts them and the stored bytes do not change."
+  ]
+ ],
+ "formid": [
+  "formid",
+  [
+   "formid"
+  ],
+  [
+   "4 bytes that name a record.",
+   "The top byte is an index into the plugin's own master list (the number of masters means the plugin itself), the lower three bytes are the object ID. The same record therefore has a different number in different plugins; SkQE writes it as the owning plugin's name and the object ID, as in Skyrim.esm:012EB7, which is the same everywhere.",
+   "A light plugin (ESL) loads with a narrower object ID range.",
+   "00000000 is the empty reference. Some fields accept it and some do not; each field's Valid Data says what is recorded.",
+   "Each field accepts certain record types only."
+  ]
+ ],
+ "fourcc": [
+  "fourcc",
+  [
+   "fourcc"
+  ],
+  [
+   "4 bytes read as four characters, such as a record signature."
+  ]
+ ],
+ "bool": [
+  "bool",
+  [
+   "bool",
+   "bool32"
+  ],
+  [
+   "True or false in one byte (bool) or four (bool32): 0 is false, 1 is true. Another value is shown by SkQE as its number."
+  ]
+ ],
+ "enum": [
+  "enum",
+  [
+   "enum_uint8",
+   "enum_uint16",
+   "enum_uint32"
+  ],
+  [
+   "A number that stands for one of a set of named choices, stored in 1, 2 or 4 bytes as an integer.",
+   "Which numbers have names differs from field to field. A number without a name is one SkQE's catalog does not know."
+  ]
+ ],
+ "flags": [
+  "flags",
+  [],
+  [
+   "An integer of 1, 2 or 4 bytes in which every bit is a separate yes or no value. Bit 0 is the lowest; bit 3 has the mask 0x8.",
+   "A field's value is the sum of the masks of its set bits. Which bits have names differs from field to field."
+  ]
+ ],
+ "bit-fields": [
+  "bit-fields",
+  [
+   "packed",
+   "uint"
+  ],
+  [
+   "One integer that holds several small numbers or yes/no values, each in its own run of bits."
+  ]
+ ],
+ "zstring": [
+  "zstring",
+  [
+   "zstring"
+  ],
+  [
+   "Text ending in a zero byte. The length is where that byte is; there is no length in front.",
+   "Bytes are read as they are stored; non-English plugins may use more than one byte for a letter (UTF-8) or a single-byte code page."
+  ]
+ ],
+ "lstring": [
+  "lstring",
+  [
+   "lstring"
+  ],
+  [
+   "Text that a localized plugin keeps outside the plugin. When the header flag Localized is set, the field holds a 4-byte string number and the text is in a strings file (.STRINGS, .DLSTRINGS or .ILSTRINGS, which one depends on the field). Otherwise the field holds the text itself, ending in a zero byte, like a zstring.",
+   "String number 0 means no text.",
+   "The strings file can lie loose in Data\\Strings or inside an archive. When SkQE cannot find it, it shows [LSTRING:0x...] with the number."
+  ]
+ ],
+ "str16": [
+  "str16",
+  [
+   "str16",
+   "str8"
+  ],
+  [
+   "Text with its length in front, as a 2-byte number, and no zero byte at the end. It occurs mostly inside script data (VMAD)."
+  ]
+ ],
+ "str32": [
+  "str32",
+  [
+   "str32"
+  ],
+  [
+   "Text with its length in front, as a 4-byte number, and no zero byte at the end."
+  ]
+ ],
+ "bytes": [
+  "bytes",
+  [
+   "bytes"
+  ],
+  [
+   "A run of bytes the catalog gives no inner structure: padding, unused or unknown data, or a blob. Its length is fixed by the pattern or runs to the end of the subrecord."
+  ]
+ ],
+ "empty_marker": [
+  "empty_marker",
+  [
+   "empty_marker"
+  ],
+  [
+   "A subrecord with no data at all: its presence is the information."
+  ]
+ ]
+}

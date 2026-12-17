@@ -300,11 +300,11 @@ C-LVLI-003,LVLN.LLCT,328,80,no,none,yes,"LLCT is not trusted: it only sets aside
 C-LVLI-003,LVLN.LLCT,how,80,no,,no,Read from the game's code.
 C-LVLI-003,LVSP.LLCT,328,80,no,none,yes,"LLCT is not trusted: it only sets aside slots, and a mismatch is repaired as the list is read."
 C-LVLI-003,LVSP.LLCT,how,80,no,,no,Read from the game's code.
-C-LVLI-006,LVLI.LVLO,array,80,no,none,yes,"The list is sorted as it is read, so within the count limit nothing is lost. An unsorted list of more than 255 entries is a different matter: see the count checks."
+C-LVLI-006,LVLI.LVLO,array,80,no,none,yes,"The list is sorted as it is read, so within the count limit nothing is lost."
 C-LVLI-006,LVLI.LVLO,how,80,no,,no,Read from the code that loads the list.
-C-LVLI-006,LVLN.LVLO,array,80,no,none,yes,"The list is sorted as it is read, so within the count limit nothing is lost. An unsorted list of more than 255 entries is a different matter: see the count checks."
+C-LVLI-006,LVLN.LVLO,array,80,no,none,yes,"The list is sorted as it is read, so within the count limit nothing is lost."
 C-LVLI-006,LVLN.LVLO,how,80,no,,no,Read from the code that loads the list.
-C-LVLI-006,LVSP.LVLO,array,80,no,none,yes,"The list is sorted as it is read, so within the count limit nothing is lost. An unsorted list of more than 255 entries is a different matter: see the count checks."
+C-LVLI-006,LVSP.LVLO,array,80,no,none,yes,"The list is sorted as it is read, so within the count limit nothing is lost."
 C-LVLI-006,LVSP.LVLO,how,80,no,,no,Read from the code that loads the list.
 C-MATO-001,MATO.DATA,ck_load_neutral,85,no,,no,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 C-MATO-001,MATO.DATA,ck_differs,85,no,,no,The limit this check uses comes from the Creation Kit's editing window; loading a plugin was not found to enforce it.
@@ -470,7 +470,7 @@ CK_CRASH_FIELD,,ck-test,80,yes,confirmed,yes,The Creation Kit crashes while load
 CK_CRASH_FIELD,,how,80,no,,no,Found by loading test files in the Creation Kit.
 COMPRESSED_WONT_INFLATE,,328,80,yes,confirmed,yes,The game loads such a record with no fields at all.
 COMPRESSED_WONT_INFLATE,,how,80,no,,no,Read from the game's code.
-COUNT_MISMATCH,,game_code,80,yes,confirmed,yes,"Confirmed for some lists only: a COCT count above the number of items crashes the game (containers, actors, constructible objects), and a keyword count above the list leaves uninitialised IDs in the Creation Kit. For other counted lists see the check of that field."
+COUNT_MISMATCH,,game_code,80,yes,confirmed,yes,"Confirmed for some lists only: a COCT count above the number of items crashes the game (containers, actors, constructible objects), and a keyword count above the list leaves uninitialised IDs in the Creation Kit."
 COUNT_MISMATCH,,how,80,no,,no,Read from the game's code.
 D-PACK-003,PACK.PSDT,ck_differs,70,no,,no,The limit this check uses comes from the Creation Kit's editing window; loading a plugin was not found to enforce it.
 D-PACK-008,PACK.PKDT,ck_load_neutral,80,no,,no,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.

@@ -1,0 +1,7 @@
+key,text
+WEAP,"A weapon. A placed copy of it in the world is a REFR record whose base object is this record."
+WEAP.DNAM,"The weapon's animation type, speed, reach and the other values listed under Data type."
+WEAP.FULL,"The weapon's name as text, for example ""Iron Sword""."
+NPC_.ACBS,"The actor's flags, level, level limits, attribute offsets and the other settings listed under Data type."
+REFR.NAME,"The base object: the record this placed reference is a copy of."
+PERK.DATA,"A PERK record has a DATA of its own and one in each of its entries. Which layout applies shows in the subrecord's size."

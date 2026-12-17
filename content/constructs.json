@@ -1,0 +1,342 @@
+{
+ "array": [
+  "layout",
+  "A list in a row [ ... ]",
+  "Square brackets hold the values of a subrecord in the order they are stored, with no gaps. Each takes its own bytes; the next starts where the one before ends."
+ ],
+ "key:id": [
+  "names",
+  "\"id\": a name",
+  "Gives a value its name. SkQE writes it after the signature, as in DATA.damage. A value without one is named by its position, as in OBND[3]."
+ ],
+ "key:as": [
+  "names",
+  "\"as\": a name for later use",
+  "Remembers the value under a name, so that a later union or repeat in the same pattern can depend on it."
+ ],
+ "key:enum": [
+  "names",
+  "\"enum\": names for numbers",
+  "Gives the numbers of a choice their names. A number that is not listed has no name."
+ ],
+ "key:bits": [
+  "names",
+  "\"bits\": names for flag bits",
+  "Names single bits of an integer, counted from 0, the lowest."
+ ],
+ "key:aliases": [
+  "names",
+  "\"aliases\": further spellings",
+  "Other names SkQE accepts for a value of a choice."
+ ],
+ "key:disp": [
+  "names",
+  "\"disp\": how it is shown",
+  "A change applied for display only, such as x255 (multiply by 255) or /24 (divide by 24). The stored bytes are the value without it."
+ ],
+ "key:note": [
+  "names",
+  "\"note\": a remark",
+  "A short remark kept in the catalog. It has no effect on the bytes."
+ ],
+ "type:union": [
+  "choice",
+  "union: one of several layouts",
+  "The bytes are read in one of several ways. \"on\" says what decides, \"cases\" maps each of its values to a layout."
+ ],
+ "union:default": [
+  "choice",
+  "\"default\": the other cases",
+  "The layout used when no case matches."
+ ],
+ "union:range": [
+  "choice",
+  "\"lo..hi\": a range of cases",
+  "A case key written as two numbers with two dots covers every value from the first to the second."
+ ],
+ "key:mask": [
+  "choice",
+  "\"mask\": only some bits decide",
+  "The deciding value is cut to the bits of the mask before it is compared with the cases."
+ ],
+ "on:$name": [
+  "choice",
+  "decided by an earlier value",
+  "The union looks at a value read earlier in this subrecord and remembered with \"as\"."
+ ],
+ "on:$_remaining": [
+  "choice",
+  "decided by the bytes left (\"$_remaining\")",
+  "The number of bytes left in the subrecord picks the layout."
+ ],
+ "on:$_peek_u8": [
+  "choice",
+  "decided by the next byte (\"$_peek_u8\")",
+  "The next byte is looked at, without being used up."
+ ],
+ "on:$_peek_u16": [
+  "choice",
+  "decided by the next 2 bytes (\"$_peek_u16\")",
+  "The next two bytes are looked at, without being used up."
+ ],
+ "on:$_peek_u32": [
+  "choice",
+  "decided by the next 4 bytes (\"$_peek_u32\")",
+  "The next four bytes are looked at, without being used up."
+ ],
+ "on:$_popcount": [
+  "choice",
+  "decided by a count of set bits",
+  "The number of bits set in an earlier value."
+ ],
+ "on:$@FormVersion": [
+  "choice",
+  "decided by the form version",
+  "The form version in the record's header picks the layout, so records saved by older tools are read their way."
+ ],
+ "on:$@RT": [
+  "choice",
+  "decided by the record type",
+  "The same subrecord is read differently in different record types."
+ ],
+ "on:$@FSIG": [
+  "choice",
+  "decided by the subrecord signature",
+  "The signature of the subrecord itself picks the layout."
+ ],
+ "on:$@PREV": [
+  "choice",
+  "decided by the subrecord before",
+  "The signature of the subrecord just before this one picks the layout."
+ ],
+ "on:$@LAST": [
+  "choice",
+  "decided by the latest of some subrecords",
+  "Whichever of the listed subrecords came last before this one picks the layout."
+ ],
+ "on:$@EPFT": [
+  "choice",
+  "decided by the EPFT subrecord",
+  "The value of the EPFT subrecord picks the layout (perk entry parameters)."
+ ],
+ "on:$@EDID0": [
+  "choice",
+  "decided by the editor ID",
+  "The first letter of the record's editor ID picks the layout (game settings: f, i, s, b)."
+ ],
+ "on:$@ANAM": [
+  "choice",
+  "decided by an ANAM subrecord",
+  "The value of the ANAM subrecord before this one picks the layout."
+ ],
+ "on:$@Localized": [
+  "choice",
+  "decided by the plugin being localized",
+  "Whether the plugin is flagged as localized picks the layout."
+ ],
+ "type:repeat": [
+  "lists",
+  "repeat: a list",
+  "\"do\" is the layout of one entry. How many entries there are is said in one of four ways, below."
+ ],
+ "repeat:number": [
+  "lists",
+  "\"n\" is a number",
+  "A fixed number of entries."
+ ],
+ "repeat:field": [
+  "lists",
+  "\"n\" names a value",
+  "As many entries as an earlier value says."
+ ],
+ "repeat:prefix": [
+  "lists",
+  "\"n_pfx\": count in front",
+  "The number of entries is stored in front of the list, in the stated width."
+ ],
+ "repeat:end": [
+  "lists",
+  "no count",
+  "Entries are read until the subrecord ends."
+ ],
+ "type:opt": [
+  "layout",
+  "opt: an optional tail",
+  "Present only when the subrecord is long enough. Shorter subrecords are valid and lack it."
+ ],
+ "type:seq": [
+  "layout",
+  "seq: a group",
+  "Several values read one after another, as one unit; used where a single layout is expected, such as a union case."
+ ],
+ "key:unwrap": [
+  "layout",
+  "\"unwrap\": a group of one",
+  "A group whose single value is given directly, not as a list of one."
+ ],
+ "type:skip": [
+  "layout",
+  "skip: bytes passed over",
+  "Bytes that are not read. With n 0 it means: nothing here."
+ ],
+ "type:window": [
+  "layout",
+  "window: a fixed block",
+  "Reads its content from a block of a stated length, then continues after the block, whatever the content used."
+ ],
+ "type:packed": [
+  "layout",
+  "packed: several values in one integer",
+  "One integer holds several values, each in its own run of bits."
+ ],
+ "type:bitfield": [
+  "layout",
+  "bitfield: flags",
+  "An integer whose bits are separate yes or no values."
+ ],
+ "type:scaled": [
+  "layout",
+  "scaled: a stored number and a shown one",
+  "An integer that stands for (stored - offset) / divisor."
+ ],
+ "type:uint8": [
+  "value",
+  "uint8",
+  ""
+ ],
+ "type:int8": [
+  "value",
+  "int8",
+  ""
+ ],
+ "type:uint16": [
+  "value",
+  "uint16",
+  ""
+ ],
+ "type:int16": [
+  "value",
+  "int16",
+  ""
+ ],
+ "type:uint32": [
+  "value",
+  "uint32",
+  ""
+ ],
+ "type:int32": [
+  "value",
+  "int32",
+  ""
+ ],
+ "type:uint64": [
+  "value",
+  "uint64",
+  ""
+ ],
+ "type:float32": [
+  "value",
+  "float32",
+  ""
+ ],
+ "type:float32_disp_rad2deg": [
+  "value",
+  "float32_disp_rad2deg",
+  "An angle stored in radians whose display form is degrees."
+ ],
+ "type:float_rad2deg": [
+  "value",
+  "float_rad2deg",
+  "An angle stored in radians and given in degrees."
+ ],
+ "type:float_color255": [
+  "value",
+  "float_color255",
+  "A colour channel stored as a fraction and shown multiplied by 255."
+ ],
+ "type:uint8_div100": [
+  "value",
+  "uint8_div100",
+  "A byte shown divided by 100."
+ ],
+ "type:uint16_div100": [
+  "value",
+  "uint16_div100",
+  "A 16-bit integer shown divided by 100."
+ ],
+ "type:uint16_div65535": [
+  "value",
+  "uint16_div65535",
+  "A 16-bit integer shown divided by 65535."
+ ],
+ "type:enum_uint8": [
+  "value",
+  "enum_uint8",
+  "A choice stored in one byte."
+ ],
+ "type:enum_uint16": [
+  "value",
+  "enum_uint16",
+  "A choice stored in two bytes."
+ ],
+ "type:enum_uint32": [
+  "value",
+  "enum_uint32",
+  "A choice stored in four bytes."
+ ],
+ "type:bool": [
+  "value",
+  "bool",
+  ""
+ ],
+ "type:bool32": [
+  "value",
+  "bool32",
+  ""
+ ],
+ "type:formid": [
+  "value",
+  "formid",
+  ""
+ ],
+ "type:fourcc": [
+  "value",
+  "fourcc",
+  ""
+ ],
+ "type:zstring": [
+  "value",
+  "zstring",
+  ""
+ ],
+ "type:lstring": [
+  "value",
+  "lstring",
+  ""
+ ],
+ "type:str16": [
+  "value",
+  "str16",
+  ""
+ ],
+ "type:str32": [
+  "value",
+  "str32",
+  ""
+ ],
+ "type:bytes": [
+  "value",
+  "bytes",
+  ""
+ ],
+ "type:color_rgba": [
+  "value",
+  "color_rgba",
+  "Four bytes: red, green, blue, alpha."
+ ],
+ "type:empty_marker": [
+  "value",
+  "empty_marker",
+  ""
+ ]
+}

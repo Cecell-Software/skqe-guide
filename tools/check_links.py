@@ -25,9 +25,23 @@ class Links(html.parser.HTMLParser):
     def __init__(self):
         super().__init__()
         self.found, self.base, self.canonical, self.refresh = [], None, None, None
+        self.ids, self.inside, self.outside_toc, self.twice = set(), False, [], []
+
+    def handle_endtag(self, tag):
+        if tag == "nav":
+            self.inside = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if "id" in a:
+            if a["id"] in self.ids:
+                self.twice.append(a["id"])
+            self.ids.add(a["id"])
+        if tag == "nav" and a.get("class") == "toc":
+            self.inside = True
+        # a link to a place on its own page belongs in the table of contents
+        if tag == "a" and a.get("href", "").startswith("#") and not self.inside:
+            self.outside_toc.append(a["href"])
         if tag == "base":
             self.base = a.get("href")
         elif tag == "link" and a.get("rel") == "canonical":
@@ -100,6 +114,17 @@ def main():
                 tail = c[len(build.SITE_URL):]
                 if (tail + "index.html" if tail.endswith("/") or not tail else tail) not in all_files:
                     problems.append("%s: canonical names no page" % rel)
+    for rel, parser in pages.items():
+        problems += ["%s: link within the page outside its contents: %s" % (rel, x) for x in parser.outside_toc]
+        problems += ["%s: id used twice: %s" % (rel, x) for x in parser.twice]
+        for link in parser.found:
+            u = urllib.parse.urlsplit(link)
+            if not u.fragment or u.scheme or u.netloc:
+                continue
+            target = resolve(rel, link, parser.base)
+            # anchors of a value (#f-...) on a page whose layout is described on another may be absent
+            if target in pages and urllib.parse.unquote(u.fragment) not in pages[target].ids:
+                problems.append("%s: no such place: %s" % (rel, link))
     with open(os.path.join(args.site, "assets", "search-index.js"), encoding="utf-8") as f:
         index = json.loads(f.read().split("=", 1)[1].rstrip(";\n"))
     for e in index:

@@ -128,6 +128,11 @@ def main():
         labels = set()
         for head in re.findall(r'<h3 id="f-[^"]*">(.*?)</h3>', described, re.S):
             labels.update(html.unescape(head.split("</code>", 1)[1]).strip().split(" / "))
+        # an encyclopedia entry names it in the Field cell of its data type table
+        for table_ in re.findall(r"<th>Field</th><th>Condition</th></tr></thead><tbody>(.*?)</tbody>", described, re.S):
+            for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table_, re.S):
+                cell = re.sub(r"<code>.*?</code>", "", CELL.findall(row)[3])
+                labels.add(html.unescape(cell).strip())
         for name in ids:
             count["named values"] += 1
             want = re.sub(r"[^A-Za-z0-9_-]+", "-", name).split("-")

@@ -55,3 +55,21 @@ ul.leaves,ul.evidence{padding-left:1.2rem}
 table.layout td:nth-child(5){min-width:10rem}
 h3[id],li[id]{scroll-margin-top:1rem}
 h3 code{overflow-wrap:anywhere}
+nav.toc ul{list-style:none;margin:.5rem 0;padding:.4rem .6rem;display:flex;flex-wrap:wrap;gap:.2rem 1rem;background:var(--code);border:1px solid var(--line);border-radius:6px;font-size:.9rem}
+ul.types.named{columns:15rem}
+ul.targets{font-size:.95rem}
+table.sortable{table-layout:fixed;margin-top:.5rem}
+table.sortable th,table.sortable td{overflow-wrap:anywhere}
+table.sortable th button{width:100%;text-align:left;font-weight:700;border:0;padding:.2rem 0;cursor:pointer}
+th[aria-sort=ascending] button::after{content:" (up)";font-weight:400}
+th[aria-sort=descending] button::after{content:" (down)";font-weight:400}
+details.all summary{cursor:pointer;font-weight:700}
+table.errors td:last-child{white-space:nowrap}
+table.errors td:nth-child(2){overflow-wrap:anywhere}
+@media (max-width:40rem){
+table.errors thead{display:none}
+table.errors,table.errors tbody{display:block}
+table.errors tr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:6px;margin-bottom:.5rem;padding:.4rem .6rem}
+table.errors td{display:block;border:0;padding:0}
+table.errors td:nth-child(2){order:3;flex-basis:100%;padding-top:.3rem}
+}

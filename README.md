@@ -1,7 +1,8 @@
 # skqe-guide
 
-The SkQE error guide: one page per check code of [SkQE](https://github.com/cecell/skyrim-query-engine) and one per
-record type and subrecord of its field catalog, published at
+An encyclopedia of Skyrim SE record types and field signatures, and the error guide: one page per check code of
+[SkQE](https://github.com/cecell/skyrim-query-engine) and one per record type and subrecord of its field catalog,
+published at
 <https://cecell-software.github.io/skqe-guide/>.
 
 ## Build
@@ -9,6 +10,8 @@ record type and subrecord of its field catalog, published at
 Python 3, no packages.
 
     python tools/build.py            # writes site/ (not committed)
+    python tools/build.py --pilot    # the same, with a few pages in the encyclopedia form
+    python tools/build.py --encyclopedia    # every page in the encyclopedia form
     python tools/check_public.py     # public-text rules; fails on any problem
     python tools/check_truth.py     # no effect claim without an evidence row; fails on any problem
     python tools/check_links.py --http
@@ -27,6 +30,8 @@ The output is deterministic. GitHub Actions (`.github/workflows/pages.yml`) buil
 | `data/fields.json` | the field catalog: layout rows, value and flag lists, condition functions |
 | `data/field_evidence_public.csv` | what the Creation Kit was found to do with single values, as plain sentences |
 | `data/export_empty.csv` | export columns that stayed empty on the base masters (from `test_commands.py`) |
+| `data/patterns.json`, `data/pattern_examples.json` | the catalog's patterns, and one real record per construct |
+| `data/record_names.csv`, `data/record_counts.csv`, `data/entry_notes.csv` | record type names, their counts in the base masters, and the hand-written descriptions |
 | `data/check_codes.csv` | the code registry: append-only, a number is never reused |
 | `content/` | hand-written pages and the style and scripts |
 | `tools/` | generator and checks |
@@ -38,6 +43,7 @@ Field pages are `/fields/<record type>/<subrecord>/`; the lists they link are `/
     python tools/extract.py --skqe <skqe checkout> --tiers <check_tiers.csv> --skqe-w <skqe-w> --released-db <db>
 
     python tools/extract_fields.py --skqe <skqe checkout> --released-db <db>
+    python tools/extract_examples.py --skqe <skqe checkout> --released-skqe <skqe> --skqe-w <skqe-w> --data <Data>
     python tools/check_fields.py --skqe <skqe checkout> --released-db <db>   # after the build
 
 `<db>` is a small database built with the released `skqe build-db`, so the SQL on the pages names only columns a

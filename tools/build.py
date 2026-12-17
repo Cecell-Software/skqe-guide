@@ -87,6 +87,12 @@ def filled(text):
     return sentence(text)
 
 
+def record_names():
+    """Record type -> the name shown beside it (data/record_names.csv: the Creation Kit's and modding usage)."""
+    with open(os.path.join(ROOT, "data", "record_names.csv"), encoding="utf-8", newline="") as f:
+        return {r["record_type"]: r["name"] for r in csv.DictReader(f)}
+
+
 # ---- registry ------------------------------------------------------------------------
 
 def registry(entries):
@@ -134,7 +140,6 @@ class Site:
 
     def page(self, rel, title, body, scripts=(), description=""):
         up = "../" * rel.count("/")
-        body = link_references(body, up)
         canonical = SITE_URL + rel.replace("index.html", "")
         tags = "".join('<script src="%sassets/%s" defer></script>' % (up, s) for s in ("search.js",) + tuple(scripts))
         meta = '<meta name="description" content="%s">' % esc(description) if description else ""
@@ -143,12 +148,12 @@ class Site:
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<title>%s</title>\n%s<link rel="canonical" href="%s">\n'
             '<link rel="stylesheet" href="%sassets/style.css">\n</head>\n<body data-root="%s">\n'
-            '<header><a class="home" href="%sindex.html">SkQE error guide</a>\n'
+            '<header><a class="home" href="%sindex.html">SkQE encyclopedia</a>\n'
             '<form id="jump" role="search" autocomplete="off"><input id="q" type="search" '
-            'placeholder="Code or field, e.g. ENUM-0001" aria-label="Search codes"><button>Go</button></form>\n'
+            'placeholder="Code, record or field" aria-label="Search"><button>Go</button></form>\n'
             '<ul id="hits" hidden></ul></header>\n<main>\n%s\n</main>\n'
-            '<footer><p><a href="%sindex.html">All families</a> | <a href="%stypes/index.html">Record types</a> | '
-            '<a href="%sfields/index.html">Fields</a> | '
+            '<footer><p><a href="%sindex.html">All families</a> | <a href="%stypes/index.html">Checks by record type</a> | '
+            '<a href="%sfields/index.html">Record types and fields</a> | '
             '<a href="%sabout/index.html">About and licences</a></p>\n'
             '<p>Generated from SkQE source %s. Text: CC BY-SA 4.0; names taken from the catalog keep their '
             'own terms.</p></footer>\n%s\n</body>\n</html>\n')
@@ -193,25 +198,8 @@ def table(headers, rows, cls=""):
             % (' class="%s"' % cls if cls else "", head, "\n".join(rows)))
 
 
-# Headings that other text points at ("see ..."), so they can be linked.
-ANCHORS = {"Where it looks": ' id="where-it-looks"'}
-
-
 def section(title, *parts):
-    return "<section><h2%s>%s</h2>\n%s\n</section>" % (ANCHORS.get(title, ""), title, "\n".join(p for p in parts if p))
-
-
-def link_references(body, up):
-    """Text that says "see <somewhere>" becomes a link to it."""
-    trunc = '<a href="%sfamilies/TRUNC/index.html">' % up
-    for words, html_ in (
-            ("See each field&#x27;s page.", 'See <a href="#where-it-looks">each field&#x27;s page</a>.'),
-            ("See each field's page.", 'See <a href="#where-it-looks">each field\'s page</a>.'),
-            ("See the page of each field.", 'See <a href="#where-it-looks">the page of each field</a>.'),
-            ("see the count checks", "see " + trunc + "the count checks</a>"),
-            ("see the check of that field", "see " + trunc + "the check of that field</a>")):
-        body = body.replace(words, html_)
-    return body
+    return "<section><h2>%s</h2>\n%s\n</section>" % (title, "\n".join(p for p in parts if p))
 
 
 def para(text, cls=""):
@@ -413,7 +401,7 @@ def where_section(rule, place, up):
     rt, sig = place["key"].split(".", 1)
     import fieldpages
     link = up + fieldpages.field_url(rt, sig)
-    rows = [("Record type", rt),
+    rows = [("Record type", "%s - %s" % (rt, record_names()[rt])),
             ("Subrecord", sig + (" (%s)" % place["display"] if place.get("display") else ""))]
     rows.append(("Field", shown_field(rule, place)))
     if place["leaf"]:
@@ -498,7 +486,7 @@ def key_url(code, key):
 
 # ---- build ---------------------------------------------------------------------------
 
-def build(out):
+def build(out, pick=None):
     with open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8") as f:
         catalog = json.load(f)
     evidence = collections.defaultdict(list)
@@ -571,6 +559,10 @@ def build(out):
         title = "%s (%s)" % (code, field_name(place)) if hub else code
         lead = "%s: %s%s." % (field_name(place), rule["expect"],
                               " (%s)" % place["when"] if place.get("when") else "")
+        if pick is not None and (pick == "all" or rule["id"] in pick["codes"]):
+            slim_page(rel, rule, place, code, (effect, dangers, effects_text, possible, known))
+            effects[effect] += 1
+            return effect
         body = ['<h1>%s</h1>' % code,
                 '<p class="lead">%s</p>' % esc(lead),
                 '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
@@ -582,6 +574,36 @@ def build(out):
         site.page(rel, title, "\n".join(body), description=lead)
         effects[effect] += 1
         return effect
+
+    def slim_page(rel, rule, place, code, judged):
+        """A code page that keeps what is the check's own; the field's facts are on its entry."""
+        import fieldpages
+        from entries import ERROR_WORDS
+        effect, dangers, effects_text, possible, known = judged
+        up = "../" * rel.count("/")
+        rt, sig = place["key"].split(".", 1)
+        entry = up + fieldpages.field_url(rt, sig)
+        part = "#valid-data" if pick == "all" or place["key"] in pick["fs"] else ""
+        lead = "%s: %s." % (field_name(place), ERROR_WORDS[rule["kind"]])
+        if "target_type(v) in" in rule["expr"]:
+            trigger = [para("A value is reported when the FormID points at a record of a type the field does not "
+                            "accept%s." % (", or is empty" if "v is not None" in rule["expr"] else ""))]
+        else:
+            trigger = [para("A value is reported when this is not true: %s." % rule["expect"]),
+                       code_block(rule["expr"])]
+        if place.get("when"):
+            trigger.append(para("It applies only %s." % place["when"]))
+        if sig != "Record Header" and place["key"] in FIELD_KEYS:
+            trigger.append('<p>The field, with what it may hold: <a href="%s%s">%s %s</a>.</p>'
+                           % (entry, part, rt, esc(fieldpages.shown(sig))))
+        body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(lead),
+                '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
+                % (badge(rule["tier"], rule["settled"]), effect_tag(effect), esc(rule["id"])),
+                section("What triggers it", *trigger), see_data(rule, place),
+                dangers_section(effect, dangers, effects_text, possible, rule["tier"], rule["settled"],
+                                not_master_note(persistence.get(rule["id"]))),
+                known_section(known), report(code, up)]
+        site.page(rel, code, "\n".join(body), description=lead)
 
     # ---- rules
     for rule in rules:
@@ -637,7 +659,7 @@ def build(out):
             if len(set(states)) == 1:
                 note = "Every field below: %s." % LABELS[overall][1].lower()
             else:
-                note = "Of %d fields: %s. See each field's page." % (len(states), ", ".join(
+                note = "Of %d fields: %s." % (len(states), ", ".join(
                     "%s for %d" % (LABELS[k][1].lower(), states.count(k)) for k in LABELS if k in states))
             body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(sentence(rule["expect"])),
                     '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
@@ -653,7 +675,6 @@ def build(out):
                             para("The queries for skqe and SQL are on each field's page. " + PLACEHOLDERS, "note")),
                     section("Potential dangers", para(note),
                             "<p>Severity: %s</p>" % badge(rule["tier"], rule["settled"])),
-                    section("How it is known", para("See the page of each field.")),
                     section("Related", bullets(['<a href="../../families/%s/index.html">The %s family</a>'
                                                 % (family, family)])),
                     report(code, "../../")]
@@ -667,7 +688,7 @@ def build(out):
     build_checks(site, catalog, codes, code_of, by_old, listing, index, effects, counts, evidence)
 
     import fieldpages
-    counts.update(fieldpages.build(site, catalog, code_of, set(types)))
+    counts.update(fieldpages.build(site, catalog, code_of, set(types), pick))
 
     # ---- redirects for the old ids
     for old, code in sorted(code_of.items()):
@@ -688,14 +709,16 @@ def build(out):
                            % (name, name, esc(title), esc(about), len(items)))
         counts["index"] += 1
     type_links = []
+    names = record_names()
     for rt in sorted(types):
         items = sorted(types[rt], key=lambda x: natural(x[3]))
-        body = ["<h1>Checks on %s records</h1>" % rt, rows_table(items, "../../")]
+        body = ["<h1>Checks on %s (%s) records</h1>" % (rt, esc(names[rt])), rows_table(items, "../../")]
         site.page("types/%s/index.html" % rt, "%s checks" % rt, "\n".join(body), ("filter.js",))
-        type_links.append('<li><a href="%s/index.html">%s</a> <span>%d</span></li>' % (rt, rt, len(items)))
+        type_links.append('<li><a href="%s/index.html">%s - %s</a> <span>%d</span></li>'
+                          % (rt, rt, esc(names[rt]), len(items)))
         counts["index"] += 1
     site.page("types/index.html", "Checks by record type",
-              "<h1>Checks by record type</h1>\n<ul class=\"types\">%s</ul>" % "".join(type_links))
+              "<h1>Checks by record type</h1>\n<ul class=\"types named\">%s</ul>" % "".join(type_links))
     for tier in (4, 3, 2, 1):
         items = [x[:5] for x in listing if x[0] == tier]
         body = ["<h1>Tier %d: %s</h1>" % (tier, TIER_NAMES[tier]), rows_table(items, "../../")]
@@ -706,8 +729,8 @@ def build(out):
         home = f.read()
     home = home.replace("{{families}}", table(["Family", "Name", "What it covers", "Codes"], family_rows))
     home = home.replace("{{skqew}}", esc(SKQE_W_RELEASE_NOTE))
-    site.page("index.html", "SkQE error guide", home,
-              description="Every check SkQE makes on Skyrim SE plugins and assets, one page per code.")
+    site.page("index.html", "SkQE encyclopedia of records and fields, and error guide", home,
+              description="Skyrim SE record types and field signatures, and every check SkQE makes on plugins and assets.")
     with open(os.path.join(ROOT, "content", "about.html"), encoding="utf-8") as f:
         about = f.read()
     site.page("about/index.html", "About and licences", about)
@@ -725,7 +748,7 @@ def build(out):
     index.sort(key=lambda x: natural(x[0]))
     site.write("assets/search-index.js", "window.SKQE_INDEX=" +
                json.dumps(index, separators=(",", ":"), ensure_ascii=True) + ";\n")
-    for name in ("style.css", "search.js", "filter.js"):
+    for name in ("style.css", "search.js", "filter.js", "sort.js"):
         with open(os.path.join(ROOT, "content", "assets", name), encoding="utf-8") as f:
             site.write("assets/" + name, f.read())
     with open(os.path.join(ROOT, "LICENSES", "MPL-2.0.txt"), encoding="utf-8") as f:
@@ -833,10 +856,17 @@ def build_checks(site, catalog, codes, code_of, by_old, listing, index, effects,
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "site"))
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument("--pilot", action="store_true", help="a few pages in the encyclopedia form, to be approved")
+    group.add_argument("--encyclopedia", action="store_true", help="every page in the encyclopedia form")
     args = ap.parse_args()
-    summary = build(os.path.abspath(args.out))
+    import entries
+    pick = "all" if args.encyclopedia else entries.PILOT if args.pilot else None
+    summary = build(os.path.abspath(args.out), pick)
     print(json.dumps(summary, sort_keys=True))
 
 
 if __name__ == "__main__":
+    import sys
+    sys.modules.setdefault("build", sys.modules[__name__])
     main()

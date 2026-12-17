@@ -48,6 +48,42 @@ def what_of(text):
 CONDITIONAL = "In some records, depending on other values or settings: "
 
 
+# the sections of a field signature's entry, in their order; one with nothing in it is left out
+SECTIONS = ["what", "pattern", "data-type", "valid-data", "behaviour", "errors", "read"]
+
+
+def check_entry(rt, sig, key, text, catalog, fail, rel):
+    """An encyclopedia entry: its sections, its one description and what it says a FormID accepts."""
+    found = re.findall(r'<section id="([a-z-]+)">', text)
+    if found != [x for x in SECTIONS if x in found]:
+        fail("sections out of order: %s" % found, rel)
+    toc = re.search(r'<nav class="toc"[^>]*><ul>(.*?)</ul></nav>', text, re.S)
+    if not toc or re.findall(r'href="#([^"]+)"', toc.group(1)) != found:
+        fail("table of contents differs from the sections", rel)
+    if any(not x.strip() for x in re.findall(r"</h2>(.*?)</section>", text, re.S)):
+        fail("empty section", rel)
+    notes = {r["key"]: r["text"] for r in read("entry_notes.csv")}
+    what = re.search(r'<section id="what"><h2>[^<]*</h2>\s*<p[^>]*>(.*?)</p>', text, re.S)
+    if not what or html.unescape(what.group(1)) not in (notes.get(key), "Purpose not yet described."):
+        fail("description with no basis", rel)
+    accepted, empty = [], set()
+    for rule in catalog["rules"]:
+        if rule["status"] == "off" or not any(p["key"] == key for p in rule["places"]):
+            continue
+        m = re.search(r"target_type\(v\) in \{([^}]*)\}", rule["expr"])
+        if m:
+            accepted.append(set(re.findall(r"'([A-Z0-9_]{4})'", m.group(1))))
+            empty.add("It must not be empty." if "v is not None and" in rule["expr"] else
+                      "It may be empty (00000000)." if "v is None or" in rule["expr"] else "")
+    for block in re.findall(r'<ul class="types wide targets">(.*?)</ul>', text, re.S):
+        listed = {x[:4] for x in re.findall(r"<li>(?:<a [^>]*>)?([^<]*)", block)}
+        if listed not in accepted:
+            fail("accepted record types that no rule lists", rel)
+    for said in ("It must not be empty.", "It may be empty (00000000)."):
+        if said in text and said not in empty:
+            fail("says %s without a rule" % said, rel)
+
+
 def check_fields_pages(site, catalog, code_of, page, fail):
     """No claim on a field page beyond the field evidence rows and the checks that name the field."""
     with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
@@ -87,6 +123,8 @@ def check_fields_pages(site, catalog, code_of, page, fail):
             m = re.search(r"<section><h2>%s</h2>(.*?)</section>" % title, text, re.S)
             return m.group(1) if m else ""
 
+        if '<nav class="toc"' in text:
+            check_entry(rt, sig, key, text, catalog, fail, rel)
         what = part("What it does")
         for block in re.findall(r"<(?:p|li)(?: [^>]*)?>(.*?)</(?:p|li)>", what, re.S):
             if not any(x.fullmatch(html.unescape(block) if block[:6] != "<code>" else block) for x in WHAT):
@@ -108,7 +146,8 @@ def check_fields_pages(site, catalog, code_of, page, fail):
             said_by_path[path].append(html.unescape(item.split("</code>", 1)[-1]))
         for path, said in said_by_path.items():
             if (any(": The Creation Kit 1.7.99 loads this field as written" in x for x in said)
-                    and any(x.startswith((": When the Creation Kit", ": In some records")) for x in said)):
+                    and any(x.startswith((": When the Creation Kit", ": In some records")) and "editing window" not in x
+                            for x in said)):
                 fail("contradicting statements for one field: " + path, rel)
         if "depends on other fields of the record" in text:
             fail("dependency that the reports do not state", rel)
@@ -117,7 +156,8 @@ def check_fields_pages(site, catalog, code_of, page, fail):
             types = {r["t"] for r in subs[key]["rows"] if r["p"] == html.unescape(path)}
             if types - {"formid"} and not re.search(r", (when|only) ", line):
                 fail("reference rule without its condition: " + path, rel)
-        for item in items(part("What the Creation Kit does")):
+        behaviour = re.search(r'<section id="behaviour">(.*?)</section>', text, re.S)
+        for item in items(part("What the Creation Kit does") or (behaviour.group(1) if behaviour else "")):
             said = item.split("</code>: ", 1)[-1]
             if said not in sentences:
                 fail("Creation Kit statement with no evidence row: " + said[:80], rel)

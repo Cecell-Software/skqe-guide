@@ -10,7 +10,7 @@ import re
 from layout import keys_text
 
 from build import (BUILD_DB, EXPORT_AS, NOT_EXPORTED, PLACEHOLDERS, ROOT, SKQE_RELEASE_NOTE, badge, bullets, code_block,
-                   esc, natural, para, report, section, shell_arg, table)
+                   esc, natural, para, record_names, report, section, shell_arg, table)
 
 INLINE_LIMIT = 100          # a longer list is shown on its own page only
 NEXT_RELEASE_NAMES = ("The names in this list are shown by the next release of SkQE (skqe-w describe); the released "
@@ -328,7 +328,7 @@ class Fields:
         rt, sig = key.split(".", 1)
         sub = self.subs[key]
         order = [o for o in self.data["order"].get(rt, []) if o[0] == sig]
-        rows = [("Record type", '<a href="%sfields/%s/index.html">%s</a>' % (up, rt, rt)),
+        rows = [("Record type", '<a href="%sfields/%s/index.html">%s - %s</a>' % (up, rt, rt, esc(record_names()[rt]))),
                 ("Subrecord", "<code>%s</code>" % esc(shown(sig)))]
         if sig == "Record Header":
             rows.append(("Present", "every record starts with it"))
@@ -383,10 +383,6 @@ class Fields:
                               ", ".join(links)))
         if targets:
             parts.append(bullets(list(dict.fromkeys(targets))))
-        count = len({r["id"] for r, _ in self.checks.get(key, [])})
-        if count:
-            parts.append('<p>%d check%s of SkQE constrain%s it; see <a href="#checks-on-this-field">Checks on this field</a>.</p>' %
-                         (count, "" if count == 1 else "s", "s" if count == 1 else ""))
         described = (sig == "Record Header" or bool(targets)
                      or bool(display and display != sig and not NOT_A_NAME.match(display)))
         if not described:
@@ -407,7 +403,7 @@ class Fields:
                 cond.insert(0, "in each entry of %s (%s)%s" % (shown(r["r"]), r.get("n", ""), start))
             offset = "varies" if r["o"] is None else ("+%d" % r["o"] if r["r"] else str(r["o"]))
             name = shown(r["p"]) if r["p"] else ""
-            field = ('<a href="#%s"><code>%s</code></a>' % (anchor(r["p"]), esc(name))) if r["p"] else ""
+            field = "<code>%s</code>" % esc(name) if r["p"] else ""
             if r["l"] and not name.endswith(r["l"]):
                 field = (field + " " if field else "") + esc(r["l"])
             rows.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
@@ -577,7 +573,7 @@ class Fields:
             if (path, body) in seen:
                 continue
             seen.add((path, body))
-            where = ('<p>Value <a href="#%s"><code>%s</code></a>:</p>' % (anchor(path), esc(shown(path)))) if path else ""
+            where = "<p>Value <code>%s</code>:</p>" % esc(shown(path)) if path else ""
             blocks.append(where + block)
         if not blocks:
             return ""
@@ -624,7 +620,7 @@ class Fields:
             parts.append(bullets(items))
         if not parts:
             parts.append(para("No check of SkQE names this field."))
-        return section("Checks on this field", *parts).replace("<h2>", '<h2 id="checks-on-this-field">', 1)
+        return section("Checks on this field", *parts)
 
     def read_section(self, key):
         rt, sig = key.split(".", 1)
@@ -695,7 +691,7 @@ class Fields:
         body = ["<h1>%s</h1>" % esc(title), self.facts(key, up), self.what(key, up)]
         first = self.same[key][0]
         if first == key:
-            body += [self.layout_section(key), self.values_section(key, up)]
+            body += [self.layout_section(key).replace("<section>", '<section id="data-type">', 1), self.values_section(key, up)]
         else:
             first_rt, first_sig = first.split(".", 1)
             target = up + field_url(first_rt, first_sig)
@@ -715,7 +711,8 @@ class Fields:
                         dict.fromkeys(self.check_link(r, p, up) for r, p in checks))
             body.append(section("Layout and values", '<p>Same as <a href="%s">%s %s</a>, where they are described.</p>'
                                 % (target, first_rt, esc(shown(first_sig))),
-                                '<ul class="leaves">%s</ul>' % "".join(items) if items else ""))
+                                '<ul class="leaves">%s</ul>' % "".join(items) if items else "")
+                        .replace("<section>", '<section id="data-type">', 1))
         body += [self.ck_section(key), self.checks_section(key, up), self.read_section(key), self.used_by(key, up),
                  report("%s %s" % (rt, shown(sig)), up)]
         site.page(rel, title, "\n".join(body), description="%s: layout, values and checks." % title)
@@ -737,13 +734,13 @@ class Fields:
                         '<td>%d</td></tr>' % (", ".join(map(str, sorted({o[1] for o in found}))), sig_slug(sig), esc(shown(sig)),
                                               esc(self.subs[key].get("display", "")), always,
                                               "yes" if self.subs[key].get("multi") else "no", count))
-        body = ["<h1>%s records</h1>" % rt,
+        body = ["<h1>%s - %s records</h1>" % (rt, esc(record_names()[rt])),
                 para("The subrecords SkQE's catalog knows for this record type, in the order the Creation Kit writes "
                      "them; those without a position are not in SkQE's write order."),
                 table(["Order", "Subrecord", "Name", "Always", "Repeats", "Checks"], rows, "subs")]
         if rt in check_types:
             body.append('<p><a href="%stypes/%s/index.html">All checks on %s records</a></p>' % (up, rt, rt))
-        site.page("fields/%s/index.html" % rt, "%s fields" % rt, "\n".join(body))
+        site.page("fields/%s/index.html" % rt, "%s - %s fields" % (rt, record_names()[rt]), "\n".join(body))
 
     def list_pages(self, site):
         up = "../../"
@@ -803,25 +800,44 @@ class Fields:
                   '<h1>Condition functions</h1>\n<ul class="types wide">%s</ul>' % "".join(links))
 
     def build(self, site, check_types):
+        from entries import load_datatypes
         for key in sorted(self.subs):
-            self.field_page(site, key)
+            if self.picked("fs", key):
+                self.field_entry(site, key)
+            else:
+                self.field_page(site, key)
         links = []
+        names = record_names()
         for rt in sorted(self.types):
-            self.type_page(site, rt, check_types)
-            links.append('<li><a href="%s/index.html">%s</a> <span>%d</span></li>' % (rt, rt, len(self.types[rt])))
-        site.page("fields/index.html", "Fields by record type",
-                  "<h1>Fields by record type</h1>\n%s\n<ul class=\"types\">%s</ul>\n%s" % (
-                      para("Every subrecord of every record type in SkQE's catalog."), "".join(links),
-                      '<p><a href="../enums/index.html">Value lists</a> | <a href="../flags/index.html">Flag lists</a> '
-                      '| <a href="../functions/index.html">Condition functions</a></p>'))
+            if self.picked("rt", rt):
+                self.type_entry(site, rt, check_types)
+            else:
+                self.type_page(site, rt, check_types)
+            links.append('<li><a href="%s/index.html">%s - %s</a> <span>%d</span></li>'
+                         % (rt, rt, esc(names[rt]), len(self.types[rt])))
+        lists = ('<a href="../enums/index.html">Value lists</a> | <a href="../flags/index.html">Flag lists</a> '
+                 '| <a href="../functions/index.html">Condition functions</a>')
+        built = [s for s in load_datatypes() if self.has_datatype(s)]
+        if self.pick is not None:
+            self.pattern_page(site)
+            for s in built:
+                self.datatype_page(site, s)
+            lists += ' | <a href="../patterns/index.html">Patterns</a>'
+            lists += "".join(' | <a href="../datatypes/%s/index.html">%s data type</a>' % (s, s) for s in built)
+        site.page("fields/index.html", "Record types",
+                  "<h1>Record types</h1>\n%s\n<p>%s</p>\n<ul class=\"types named\">%s</ul>" % (
+                      para("Every record type of SkQE's catalog, with the number of its field signatures."),
+                      lists, "".join(links)))
         self.list_pages(site)
         self.function_pages(site)
         entries = []
+        for rt in sorted(self.types):
+            entries.append([rt, "fields/%s/index.html" % rt, names[rt], 0, "record type"])
         for key in sorted(self.subs):
             rt, sig = key.split(".", 1)
-            names = " ".join(shown(p) for p in self.leaves(key))
+            values = " ".join(shown(p) for p in self.leaves(key))
             entries.append(["%s %s" % (rt, shown(sig)), field_url(rt, sig), key, 0,
-                            "%s %s" % (self.subs[key].get("display", ""), names[:160])])
+                            "%s - %s %s" % (names[rt], self.subs[key].get("display", ""), values[:160])])
         for word, store in (("value list", "enums"), ("flag list", "flags")):
             entries += [[kind, "%s/%s/index.html" % (store, kind_slug(kind)), word, 0, word]
                         for kind in sorted(self.data[store])]
@@ -829,10 +845,15 @@ class Fields:
                     for i, name, _, _ in self.data["functions"]]
         site.write("assets/search-fields.js", "window.SKQE_FIELDS=" +
                    json.dumps(entries, separators=(",", ":"), ensure_ascii=True) + ";\n")
+
+        def done(what, total):
+            return total if self.pick == "all" else len(self.pick[what]) if self.pick else 0
         return {"field_pages_subrecord": len(self.subs), "field_pages_type": len(self.types),
                 "enum_pages": len(self.data["enums"]), "flag_pages": len(self.data["flags"]),
                 "function_pages": len(self.data["functions"]), "layouts": self.layouts,
-                "leaf_anchors": self.leaf_count, "purpose_not_described": len(self.undescribed)}
+                "leaf_anchors": self.leaf_count, "purpose_not_described": len(self.undescribed),
+                "entries_field": done("fs", len(self.subs)), "entries_record": done("rt", len(self.types)),
+                "datatype_pages": len(built)}
 
 
 def reference_condition(rows, rule_path):
@@ -908,8 +929,9 @@ def evidence_line(e):
     return '<p class="ck" data-path-evidence="1">%s</p>' % esc(sentence_of(e))
 
 
-def build(site, catalog, code_of, check_types):
+def build(site, catalog, code_of, check_types, pick):
+    from entries import Encyclopedia
     with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
         data = json.load(f)
-    fields = Fields(data, catalog, code_of, os.path.join(ROOT, "data", "field_evidence_public.csv"))
+    fields = Encyclopedia(data, catalog, code_of, os.path.join(ROOT, "data", "field_evidence_public.csv"), pick)
     return fields.build(site, check_types)
