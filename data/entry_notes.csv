@@ -143,3 +143,216 @@ ARMO.TNAM,The armor record used as this armor's template.
 ARMO.VMAD,"The Papyrus scripts attached to this record, with the values set for their properties."
 ARMO.YNAM,The sound for picking the armor up.
 ARMO.ZNAM,The sound for putting the armor down.
+QUST,"A quest: its stages, objectives, aliases, conditions and scripts."
+QUST.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+QUST.VMAD,"The Papyrus scripts attached to this record, with the values set for their properties."
+QUST.CIS1,The text given as the first parameter of the condition before it.
+QUST.CIS2,The text given as the second parameter of the condition before it.
+QUST.KSIZ,The number of keywords listed in KWDA.
+QUST.FULL,The quest's name as text.
+QUST.DNAM,"The quest's flags, priority, type and the other values listed under Data type."
+QUST.ENAM,The story manager event the quest is for.
+QUST.QTGL,A global variable whose value the quest's text can show.
+QUST.FLTR,The folder path the quest is filed under in the Creation Kit's object window.
+QUST.CTDA,"One condition. Its place says what it belongs to: the quest's dialogue or event conditions, a log entry, an objective target or an alias."
+QUST.NEXT,An empty marker between the quest's dialogue conditions and its story manager event conditions.
+QUST.INDX,Starts one quest stage: its index and flags.
+QUST.QSDT,Starts one log entry of a stage. Its flags say whether the entry completes or fails the quest.
+QUST.CNAM,The text of a log entry.
+QUST.NAM0,The next quest named by a log entry.
+QUST.QOBJ,Starts one objective and gives its index.
+QUST.FNAM,"Flags: of the objective after QOBJ, or of the alias inside an alias."
+QUST.NNAM,The text shown for an objective.
+QUST.QSTA,One objective target: the alias it points at and whether its compass marker ignores locks.
+QUST.ANAM,The ID for the next new alias of the quest.
+QUST.ALST,Starts a reference alias and gives its ID.
+QUST.ALLS,Starts a location alias and gives its ID.
+QUST.ALID,The alias's name.
+QUST.ALED,Marks the end of one alias.
+QUST.ALFI,The ID of an alias to force this alias's value into when it is filled.
+QUST.ALFL,The specific location that fills a location alias.
+QUST.ALFR,The specific reference that fills a reference alias.
+QUST.ALUA,The unique actor that fills a reference alias.
+QUST.ALCO,"The object to create a new reference of, to fill the alias."
+QUST.ALCA,Where the new reference of ALCO is created: an alias ID and whether it is created at or in it.
+QUST.ALCL,The level setting of the reference created from ALCO.
+QUST.ALEQ,The other quest whose alias fills this alias.
+QUST.ALEA,The ID of the alias in the quest named by ALEQ.
+QUST.ALFA,The ID of another alias this alias is filled from.
+QUST.ALRT,The location reference type to take from the location alias named by ALFA.
+QUST.KNAM,A keyword of a location alias that is filled from another alias.
+QUST.ALFE,The story manager event that fills the alias.
+QUST.ALFD,Which piece of the event's data in ALFE fills the alias.
+QUST.ALNA,The ID of the alias to search near for a reference.
+QUST.ALNT,The kind of near-alias search used with ALNA.
+QUST.ALDN,The message that gives the alias's reference its display name.
+QUST.ALSP,A spell given to the actor in the alias.
+QUST.ALFC,A faction for the actor in the alias.
+QUST.ALPC,An AI package for the actor in the alias.
+QUST.CNTO,An item for the reference in the alias and how many of it.
+QUST.COCT,The number of items listed in the alias's CNTO.
+QUST.COED,"Extra data for an inventory item: its owner, the global variable or faction rank that goes with the owner, and its condition."
+QUST.KWDA,The keywords the alias gives. Scripts and conditions can test for them.
+QUST.SPOR,A form list of AI packages that override the alias actor's packages when it is a spectator.
+QUST.OCOR,A form list of AI packages that override the alias actor's packages when it observes a dead body.
+QUST.GWOR,A form list of AI packages that override the alias actor's packages for guard warnings.
+QUST.ECOR,A form list of AI packages that override the alias actor's packages in combat.
+QUST.VTCK,The voice types set for the alias.
+PERK,"A perk: one or more entries (a quest stage, an ability or an entry point change) that come with it for an actor who has it."
+PERK.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+PERK.VMAD,"The Papyrus scripts attached to this record, with the values set for their properties."
+PERK.CIS1,The text given as the first parameter of the condition before it.
+PERK.CIS2,The text given as the second parameter of the condition before it.
+PERK.FULL,The perk's name as text.
+PERK.DESC,The perk's description text.
+PERK.ICON,The path of the perk's icon image.
+PERK.CTDA,One condition. Its place says whether it belongs to the perk itself or to one of its entries.
+PERK.NNAM,"The next perk, which follows this one in a chain of ranks."
+PERK.PRKE,"The start of one perk entry: its type, rank and priority."
+PERK.PRKF,Marks the end of one perk entry.
+PERK.PRKC,The condition tab that the conditions after it belong to.
+PERK.EPFT,"The kind of value an entry point's function takes, which says how EPFD is read."
+PERK.EPFD,The value for an entry point's function. Its form depends on EPFT.
+PERK.EPF2,The button label text of an entry point function.
+PERK.EPF3,The script flags and fragment index of an entry point function.
+SPEL,"A spell, ability, power, disease or other magic an actor can have, made of magic effects."
+SPEL.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+SPEL.OBND,The object's bounds: two opposite corners of a box around it.
+SPEL.CIS1,The text given as the first parameter of the condition before it.
+SPEL.CIS2,The text given as the second parameter of the condition before it.
+SPEL.EFID,The magic effect of one effect entry.
+SPEL.EFIT,"The magnitude, area and duration of the effect named by the EFID before it."
+SPEL.KSIZ,The number of keywords listed in KWDA.
+SPEL.FULL,The spell's name as text.
+SPEL.DESC,The spell's description text.
+SPEL.ETYP,The equip slot type of the spell.
+SPEL.MDOB,The object used to show the spell in menus.
+SPEL.KWDA,"The keywords on the spell. Scripts, perks and conditions can test for them."
+SPEL.SPIT,"The spell's cost, type, casting type, delivery and the other values listed under Data type."
+SPEL.CTDA,A condition on the effect before it.
+MGEF,"A magic effect: what one effect of a spell, enchantment, potion or other magic item does, and how it looks and sounds."
+MGEF.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+MGEF.VMAD,"The Papyrus scripts attached to this record, with the values set for their properties."
+MGEF.CIS1,The text given as the first parameter of the condition before it.
+MGEF.CIS2,The text given as the second parameter of the condition before it.
+MGEF.KSIZ,The number of keywords listed in KWDA.
+MGEF.FULL,The magic effect's name as text.
+MGEF.MDOB,The object used to show the effect in menus.
+MGEF.KWDA,"The keywords on the magic effect. Scripts, perks and conditions can test for them."
+MGEF.DATA,"The effect's flags, cost, skill, visuals, projectile and the other values listed under Data type."
+MGEF.ESCE,A counter effect: another magic effect that this effect counters.
+MGEF.SNDD,"The effect's sounds: each has a sound type, such as charge or hit, and a sound."
+MGEF.DNAM,The effect's description text.
+MGEF.CTDA,A condition of the magic effect.
+ENCH,An enchantment: a set of magic effects that a weapon or piece of armor can carry.
+ENCH.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+ENCH.OBND,The object's bounds: two opposite corners of a box around it.
+ENCH.CIS1,The text given as the first parameter of the condition before it.
+ENCH.CIS2,The text given as the second parameter of the condition before it.
+ENCH.EFID,The magic effect of one effect entry.
+ENCH.EFIT,"The magnitude, area and duration of the effect named by the EFID before it."
+ENCH.FULL,The enchantment's name as text.
+ENCH.ENIT,"The enchantment's cost, type, casting type, delivery and the other values listed under Data type."
+ENCH.CTDA,A condition on the effect before it.
+LVLI,"A leveled item list: items, each with a level and a count, that the game picks from by level."
+LVLI.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+LVLI.OBND,The object's bounds: two opposite corners of a box around it.
+LVLI.LVLD,The chance that the list gives nothing.
+LVLI.LVLF,"The list's flags, such as Use All."
+LVLI.LVLG,A global variable for the chance that the list gives nothing.
+LVLI.LLCT,The number of entries listed in LVLO.
+LVLI.LVLO,"One entry of the list: the level, the item and how many of it."
+LVLI.COED,"Extra data for a list entry: its owner, the global variable or faction rank that goes with the owner, and its condition."
+ACTI.MODL,The file path of the object's model.
+ACTI.MODT,Model information for the model in MODL: lists of file and folder name hashes.
+ACTI.DMDL,The model file used by a destruction stage.
+ACTI.DMDT,Model information for a destruction stage's model: lists of file and folder name hashes.
+MSTT.MODL,The file path of the object's model.
+MSTT.MODT,Model information for the model in MODL: lists of file and folder name hashes.
+MSTT.DMDL,The model file used by a destruction stage.
+MSTT.DMDT,Model information for a destruction stage's model: lists of file and folder name hashes.
+SLGM.MODL,The file path of the object's model.
+SLGM.MODT,Model information for the model in MODL: lists of file and folder name hashes.
+SLGM.DMDL,The model file used by a destruction stage.
+SLGM.DMDT,Model information for a destruction stage's model: lists of file and folder name hashes.
+ACTI.MODS,Alternate textures for the model in MODL: which texture set replaces the textures of which named shape.
+ACTI.DMDS,Alternate textures for a destruction stage's model: which texture set replaces the textures of which named shape.
+ARMA.MOD2,The file path of the male model.
+ARMA.MO2T,Model information for the model in MOD2: lists of file and folder name hashes.
+ARMA.MO2S,Alternate textures for the model in MOD2: which texture set replaces the textures of which named shape.
+ARMA.MOD3,The file path of the female model.
+ARMA.MO3T,Model information for the model in MOD3: lists of file and folder name hashes.
+ARMA.MO3S,Alternate textures for the model in MOD3: which texture set replaces the textures of which named shape.
+ARMA.MOD4,The file path of the male first person model.
+ARMA.MO4T,Model information for the model in MOD4: lists of file and folder name hashes.
+ARMA.MO4S,Alternate textures for the model in MOD4: which texture set replaces the textures of which named shape.
+ARMA.MOD5,The file path of the female first person model.
+ARMA.MO5T,Model information for the model in MOD5: lists of file and folder name hashes.
+ARMA.MO5S,Alternate textures for the model in MOD5: which texture set replaces the textures of which named shape.
+BPTD.MODT,Model information for the model in MODL: lists of file and folder name hashes.
+BPTD.NAM5,Lists of file and folder name hashes stored with each body part's data; MODT holds those of the model in MODL.
+PROJ.MODL,The file path of the projectile's model.
+PROJ.MODT,Model information for the model in MODL: lists of file and folder name hashes.
+FURN.MODL,The file path of the furniture's model.
+FURN.XMRK,The file path of the furniture's marker model.
+CELL.XWCN,The number of water velocities: the count that XWCU follows.
+CELL.XWCS,"A count stored under its own signature, XWCS, beside the count in XWCN."
+IMAD.@IAD,The add values over time for the eye adapt speed.
+IMAD.AIAD,The add values over time for the bloom blur radius.
+IMAD.BIAD,The add values over time for the bloom threshold.
+IMAD.CIAD,The add values over time for the bloom scale.
+IMAD.DIAD,The add values over time for the minimum target luminance.
+IMAD.EIAD,The add values over time for the maximum target luminance.
+IMAD.FIAD,The add values over time for the sunlight scale.
+IMAD.GIAD,The add values over time for the sky scale.
+IMAD.QIAD,The add values over time for the saturation.
+IMAD.RIAD,The add values over time for the brightness.
+IMAD.SIAD,The add values over time for the contrast.
+IMAD.HIAD,The add values of unused HDR setting 1.
+IMAD.IIAD,The add values of unused HDR setting 2.
+IMAD.JIAD,The add values of unused HDR setting 3.
+IMAD.KIAD,The add values of unused HDR setting 4.
+IMAD.LIAD,The add values of unused HDR setting 5.
+IMAD.MIAD,The add values of unused HDR setting 6.
+IMAD.NIAD,The add values of unused HDR setting 7.
+IMAD.OIAD,The add values of unused HDR setting 8.
+IMAD.PIAD,The add values of unused HDR setting 9.
+IMAD.TIAD,The add values of the unused cinematic setting.
+IMAD.RNAM,The radial blur strength over time.
+IMAD.WNAM,The depth of field strength over time.
+INFO.DNAM,The other topic info that this one takes its response data from.
+INFO.TRDT,"The data of one response: its emotion, response number, sound and emotion animation setting."
+INFO.DATA,"A dialogue tab number, response flags and a reset time in days."
+INFO.ENAM,Response flags and a reset time in hours.
+INFO.QNAM,An unused FormID.
+INFO.SCHR,Unused data kept as bytes.
+LCTN.ACEC,Cells added to the location: a worldspace and the grid positions of the cells.
+LCTN.LCEC,The location's master list of cells: a worldspace and the grid positions of the cells.
+LCTN.RCEC,Cells removed from the location: a worldspace and the grid positions of the cells.
+PACK.PKC2,"In a procedure, the ID of a package data input that the procedure uses."
+PACK.UNAM,The ID of a package data input.
+PACK.IDLB,Bytes that SkQE does not break into values; no package in the five base masters has them.
+PACK.PFOR,General flags and interrupt flags to set and to clear.
+RACE.TINI,The index of a tint layer.
+RACE.TIRS,The index of one preset of a tint layer.
+REFR.SCHR,Unused data kept as bytes.
+REFR.SCTX,Unused data kept as text.
+REFR.XLTW,A water record named by a FormID.
+REFR.XPWR,"A reference tied to water, with flags for reflection and refraction."
+SNDR.BNAM,"The frequency shift and variance, priority, volume variance and static attenuation."
+SNDR.LNAM,The looping setting and the rumble values.
+SOPM.FNAM,A set of flags.
+SOPM.SNAM,"One value for each of eight speaker channels: L, R, C, LFE, RL, RR, BL and BR."
+SOUN.FNAM,A text value.
+SOUN.SNDD,Bytes that SkQE does not break into values.
+TACT.FNAM,A set of flags.
+TACT.PNAM,"A color: red, green and blue."
+WEAP.NAM7,The looping sound of the weapon's attack.
+WRLD.DATA,"The worldspace's flags, such as Small World and No Sky."
+WRLD.PNAM,Flags for which data the worldspace takes from its parent worldspace.
+WTHR.10TX,"The texture path of cloud layer 1, under the signature numbered for the layer. Most weather records in the five base masters have it."
+WTHR.20TX,"The texture path of cloud layer 2, under the signature numbered for the layer."
+WTHR.30TX,"The texture path of cloud layer 3, under the signature numbered for the layer. Most weather records in the five base masters have it."
+WTHR.CNAM,A texture path for cloud layer 1 under a named signature; only one weather record in the five base masters has it.
+WTHR.ANAM,A texture path for cloud layer 2 under a named signature; only one weather record in the five base masters has it.
+WTHR.BNAM,A texture path for cloud layer 3 under a named signature; only one weather record in the five base masters has it.
