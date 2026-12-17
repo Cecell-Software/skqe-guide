@@ -5,6 +5,8 @@ A row: {"o": offset or None, "s": size or None, "t": type, "p": path or "", "l":
 "r": repeat path the offset counts from, "e": [[number, name]], "b": [[bit, name]], "d": display transform}
 """
 
+import re
+
 SIZES = {
     "uint8": 1, "int8": 1, "uint16": 2, "int16": 2, "uint32": 4, "int32": 4, "uint64": 8, "float32": 4,
     "formid": 4, "enum_uint8": 1, "enum_uint16": 2, "enum_uint32": 4, "bool": 1, "bool32": 4, "fourcc": 4,
@@ -329,6 +331,24 @@ class Walker:
                      "bits not named")
 
 
+CONDITION = re.compile(r"when (.*?) is (not )?(-?\d+)$")
+
+
+def reachable(conditions):
+    """False for conditions that cannot hold together: one value is K and is not K, or is two numbers."""
+    equal, unequal = {}, set()
+    for text in conditions:
+        m = CONDITION.match(text)
+        if not m:
+            continue
+        what, value = m.group(1), m.group(3)
+        if m.group(2):
+            unequal.add((what, value))
+        elif equal.setdefault(what, value) != value:
+            return False
+    return not any(equal.get(what) == value for what, value in unequal)
+
+
 def layout(pattern, sig, names, report=False):
     walker = Walker(sig, names, report)
     ctx = {"cond": [], "repeat": "", "rp": ""}
@@ -336,6 +356,10 @@ def layout(pattern, sig, names, report=False):
         import json
         pattern = json.loads(pattern)
     walker.walk(pattern, 0, sig, ctx)
+    # arms no record can reach are not shown, and a condition is said once
+    walker.rows = [r for r in walker.rows if reachable(r["c"])]
+    for row in walker.rows:
+        row["c"] = list(dict.fromkeys(row["c"]))
     if not walker.rows:
         walker.add(0, 0, "empty_marker", sig, ctx)
     return (walker.rows, walker.lists) if report else walker.rows

@@ -7,8 +7,9 @@ import re
 
 NUM = r"-?\d+(?:\.\d+)?(?:e-?\d+)?"
 EXPECT = re.compile(r"^(?:it|the [a-z ]+?) must be (?P<special>-1 or 0xFFFFFFFF or )?"
-                    r"(?:from (?P<lo>%s) to (?P<hi>%s)|at least (?P<min>%s)|at most (?P<max>%s)|less than (?P<below>\d+))$"
-                    % (NUM, NUM, NUM, NUM))
+                    r"(?P<marker>the largest float \(the \"none\" marker\) or )?"
+                    r"(?:from (?P<lo>%s) to (?P<hi>%s)|at least (?P<min>%s)|at most (?P<max>%s)|less than (?P<below>\d+))"
+                    r"(?P<whole> and be a whole number)?$" % (NUM, NUM, NUM, NUM))
 RANGE = r"(?:from (?P<lo>%s) to (?P<hi>%s)|(?P<min>%s) or more|(?P<max>%s) or less)" % (NUM, NUM, NUM, NUM)
 # the Creation Kit's sentences that give a range (converter wording)
 LOAD = re.compile(r"(?P<lead>.*?)When the Creation Kit 1\.7\.99 loads a plugin, it (?P<verb>.*?) (?:for )?some values "
@@ -17,6 +18,12 @@ LOAD = re.compile(r"(?P<lead>.*?)When the Creation Kit 1\.7\.99 loads a plugin, 
                   % (RANGE, re.sub(r"\?P<(\w+)>", r"?P<\g<1>2>", RANGE)))
 WINDOW = re.compile(r"(?P<lead>.*?)The Creation Kit's editing window for this record takes values %s "
                     r"\(as stored in the plugin\)(?P<tail> and [a-z ]+ outside it)?\.$" % RANGE)
+# the load warnings that keep the value: a range for references of interior cells, or a lower bound
+WARNS_INSIDE = re.compile(r"(?P<lead>.*?)When the Creation Kit 1\.7\.99 loads a plugin, it logs a warning for a reference "
+                          r"in an interior cell with this value outside (?P<lo>%s) to (?P<hi>%s); the value is kept\.$"
+                          % (NUM, NUM))
+WARNS_LOW = re.compile(r"(?P<lead>.*?)When the Creation Kit 1\.7\.99 loads a plugin, it logs a warning for a value of "
+                       r"(?P<low>%s) or less; the value is kept\.$" % NUM)
 ENUM_SET = re.compile(r"^v in \{([\d, ]+)\}$")
 
 
@@ -43,7 +50,8 @@ def span(groups, suffix=""):
 
 
 def of_rule(rule, expect, unsigned, has_table):
-    """(key, words) of the range a check accepts, or None when the check is not a plain range.
+    """(key, words, what the check asks besides) of the range a check accepts, or None when the check is not a
+    plain range.
     has_table: the accepted values are named in a table, so a choice alone gives no range."""
     m = EXPECT.match(expect)
     if m:
@@ -53,22 +61,38 @@ def of_rule(rule, expect, unsigned, has_table):
                 return None
             groups["lo"], groups["hi"] = "0", str(int(groups["below"]) - 1)
         key, words = span(groups)
+        besides = []
+        if groups["marker"]:
+            besides.append('also takes the largest float, the "none" marker')
+        if groups["whole"]:
+            besides.append("takes whole numbers only")
+        besides = " and ".join(besides)
         if groups["special"]:
-            return (key, "-1"), "-1 (also written 0xFFFFFFFF) or " + words
-        return (key, ""), words
+            return (key, "-1"), "-1 (also written 0xFFFFFFFF) or " + words, besides
+        return (key, ""), words, besides
     m = ENUM_SET.match(rule["expr"])
     if m:
         values = sorted(int(x) for x in m.group(1).split(","))
         if len(values) > 1 and values == list(range(values[0], values[-1] + 1)):
-            return ((float(values[0]), float(values[-1])), ""), "from %d to %d" % (values[0], values[-1])
+            return ((float(values[0]), float(values[-1])), ""), "from %d to %d" % (values[0], values[-1]), ""
     return None
 
 
 def of_evidence(row):
     """(key, words, who) of the range an evidence row records, or None."""
     text = row["sentence"]
-    m = LOAD.match(text)
+    m, low = WARNS_INSIDE.match(text), WARNS_LOW.match(text)
     if m:
+        groups = m.groupdict()
+        found = span(groups)
+        who = ("the Creation Kit when it loads a plugin (logs a warning for a reference in an interior cell outside "
+               "them; the value is kept)")
+    elif low:
+        groups = low.groupdict()
+        found = (number(groups["low"]), None), "above %s" % groups["low"]
+        who = "the Creation Kit when it loads a plugin (logs a warning at or below it; the value is kept)"
+    elif LOAD.match(text):
+        m = LOAD.match(text)
         groups = m.groupdict()
         found = span(groups) or span(groups, "2")
         verb = {"replaces or limits": "replaces or limits other values",

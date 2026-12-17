@@ -48,7 +48,7 @@
       found.slice(0, 40).forEach(function (e) {
         var li = document.createElement("li"), a = document.createElement("a");
         a.href = root + e[1];
-        a.textContent = e[0] + " (" + e[2] + ") " + e[4].slice(0, 110);
+        a.textContent = e[0] + (e[2] ? " (" + e[2] + ") " : " ") + e[4].slice(0, 110);
         li.appendChild(a);
         hits.appendChild(li);
       });

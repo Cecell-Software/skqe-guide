@@ -7,6 +7,7 @@ import json
 import os
 import re
 
+import basecount
 from layout import keys_text
 
 from build import (BUILD_DB, EXPORT_AS, NOT_EXPORTED, PLACEHOLDERS, ROOT, SKQE_RELEASE_NOTE, badge, bullets, code_block,
@@ -85,6 +86,15 @@ class Fields:
             rt, sig = key.split(".", 1)
             self.types[rt].append(sig)
         self.codes = codes
+        base = os.path.join(ROOT, "data", "base_masters.json")
+        self.base = {"presence": {}, "records": {}, "findings": {}, "limits": {}, "bits": {}}
+        if os.path.exists(base):        # absent only while tools/extract_base.py makes it
+            with open(base, encoding="utf-8") as f:
+                self.base = json.load(f)
+        self.extra_bits = collections.defaultdict(list)     # flag list -> [(bit, name, basis)]
+        with open(os.path.join(ROOT, "data", "extra_bit_names.csv"), encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                self.extra_bits[r["list"]].append((int(r["bit"]), r["name"], r["basis"]))
         self.evidence = collections.defaultdict(list)
         with open(evidence_path, encoding="utf-8", newline="") as f:
             for r in csv.DictReader(f):
@@ -215,6 +225,11 @@ class Fields:
             url = "codes/%s/%s/index.html" % (code, re.sub(r"[^A-Za-z0-9_]+", "-", place["key"]))
         return '<a href="%s%s">%s</a>' % (up, url, code)
 
+    def extra_names(self, kind, width=64):
+        """What is known of a bit that a flag list does not name."""
+        return "".join(para("Not in this list: bit %d (0x%X) is %s, %s." % (bit, 1 << bit, name, basis))
+                       for bit, name, basis in self.extra_bits.get(kind, []) if bit < width)
+
     def value_tables(self, key, row, up):
         options, bits, word, kind = self.lists(key, row)
         width = bits_of(row["t"]) or 32
@@ -232,6 +247,11 @@ class Fields:
         link = ""
         if kind:
             link = ' <a href="%s%ss/%s/index.html">List %s</a>' % (up, word, kind_slug(kind), esc(kind))
+        both = None             # the two lists in one table, where they differ and are short
+        if other and (options if word == "enum" else bits):
+            mine = options if word == "enum" else bits
+            if len(mine) <= INLINE_LIMIT and len(other) <= INLINE_LIMIT:
+                both = two_lists(word, mine, other)
         if options:
             if len(options) > INLINE_LIMIT:
                 parts.append("<p>%d named values.%s</p>" % (len(options), link))
@@ -239,16 +259,23 @@ class Fields:
                 parts.append("<p>Named values:%s</p>" % link)
                 if row["t"] == "fourcc":
                     parts.append(para("Each number is the four characters read as a little-endian integer."))
-                parts.append(option_table(options))
+                parts.append(both if both and word == "enum" else option_table(options))
                 parts.append(para("A number not in this table has no name in SkQE's list.", "note"))
+        set_bits = self.base["bits"].get(key + "|" + row["p"])
         if bits is not None and (bits or kind):
             parts.append("<p>Flag bits:%s</p>" % link)
             if bits:
-                parts.append(bit_table(bits))
-            parts.append(unnamed_bits(bits, width))
+                parts.append(both if both and word == "flag" else bit_table(bits))
+                parts.append(placeholder_note(bits))
+            extra = [[b, ""] for b, _, _ in self.extra_bits.get(kind, [])]
+            parts.append(self.extra_names(kind, width))
+            parts.append(unnamed_bits(list(bits) + extra, width, set_bits))
         elif row["t"].startswith("flags"):
-            parts.append(unnamed_bits([], bits_of(row["t"])))
-        if other is not None:
+            parts.append(unnamed_bits([], bits_of(row["t"]), set_bits))
+        if both:
+            parts.append(para("The last column shows SkQE's reference list %s, which its database uses for this field; "
+                              "it differs from the pattern catalog's names." % kind, "note"))
+        elif other is not None:
             parts.append("<p>SkQE's reference list %s, which its database uses for this field, differs from the "
                          "pattern catalog's names above:</p>" % esc(kind))
             if len(other) > INLINE_LIMIT:
@@ -269,8 +296,9 @@ class Fields:
                 ("Subrecord", "<code>%s</code>" % esc(shown(sig)))]
         if sig == "Record Header":
             rows.append(("Present", "every record starts with it"))
-        elif order:
-            rows.append(("Always present", "yes" if any(o[3] for o in order) else "no"))
+        else:
+            rows.append(("In every record of the five base masters", self.presence(key)[1]))
+        if sig != "Record Header" and order:
             positions = sorted({o[1] for o in order})
             rows.append(("Position%s in the Creation Kit's write order" % ("s" if len(positions) > 1 else ""),
                          ", ".join(map(str, positions))))
@@ -278,13 +306,26 @@ class Fields:
             if groups:
                 rows.append(("Written as part of the group%s" % ("s" if len(groups) > 1 else ""),
                              esc(", ".join(groups))))
-        else:
+        elif sig != "Record Header":
             rows.append(("Write order", "not listed in SkQE's write order"))
         if sig != "Record Header":
             rows.append(("Can repeat", "yes" if sub.get("multi") else "no"))
         if sub.get("strings"):
             rows.append(("Localized text table", esc(sub["strings"])))
-        return table(["", ""], ["<tr><th>%s</th><td>%s</td></tr>" % (esc(a), b) for a, b in rows], "kv")
+        note = "" if sig == "Record Header" else para(
+            "Presence is counted over the five base masters' records of this type, deleted records left out. It "
+            "does not say what the game's loading code requires.", "note")
+        return table(["", ""], ["<tr><th>%s</th><td>%s</td></tr>" % (esc(a), b) for a, b in rows], "kv") + note
+
+    def presence(self, key):
+        """(yes, no or "-", the words) for whether the base masters' records of the type all have the subrecord."""
+        found = self.base["presence"].get(key)
+        if not found or not found[1]:
+            return "-", "they hold no record of this type"
+        lack, total = found
+        if not lack:
+            return "yes", "yes (all %s)" % format(total, ",")
+        return "no", "no (%s of %s records lack it)" % (format(lack, ","), format(total, ","))
 
     # ---- the values a check accepts ------------------------------------------------------
 
@@ -304,6 +345,9 @@ class Fields:
             for p, f in flat.items():
                 if f.split(".")[-1] == rule["leaf"]:
                     return p
+        repeated = re.fullmatch(r"/repeat(?:/case\([^)]*\)|/default)?(\[\d+\])", rule["path"] or "")
+        if repeated and sig + "[n]" + repeated.group(1) in leaves:
+            return sig + "[n]" + repeated.group(1)
         position = re.match(r"\[\d+\]", rule["path"] or "")
         if position and sig + position.group(0) in leaves:
             return sig + position.group(0)
@@ -319,6 +363,9 @@ class Fields:
             options, bits, _, _ = self.lists(key, row)
             for n, t in (bits if rule["kind"] == "flags_known_bits" else options) or options or bits or []:
                 names.setdefault(n, t)
+            kind = self.lists(key, row)[3]
+            for bit, name, _ in self.extra_bits.get(kind, []) if rule["kind"] == "flags_known_bits" else []:
+                names.setdefault(bit, name)
         return names
 
     def accepted_block(self, key, path, rule, place, up):
@@ -343,6 +390,8 @@ class Fields:
             bits = [b for b in range(32) if value >> b & 1]
             if bits and all(b in names for b in bits) and path is not None:
                 return ""
+            if path is not None and any(b in names for b in bits):
+                return head + unnamed_accepted("bit", [b for b in bits if b not in names])
             rows = ["<tr><td>%d</td><td>0x%X</td><td>%s</td></tr>" % (b, 1 << b, esc(names.get(b, unknown)))
                     for b in bits]
             return head + table(["Accepted bit", "Mask", "Meaning"], rows)
@@ -365,6 +414,8 @@ class Fields:
             names = {0: "no flag set", 1: names.get(0, unknown)}
         if values and path is not None and len(names) <= INLINE_LIMIT and all(v in names for v in values):
             return ""
+        if path is not None and len(names) <= INLINE_LIMIT and any(v in names for v in values) and len(values) <= 40:
+            return head + unnamed_accepted("value", [v for v in values if v not in names])
         if len(values) > 40:
             return head
         if boolean and values == [0, 1]:
@@ -441,6 +492,8 @@ class Fields:
                 else:
                     body.append(para("The names SkQE gives the bits of a flag field."))
                     body.append(bit_table(values) if values else para("No bit has a name in this list."))
+                    body.append(placeholder_note(values))
+                    body.append(self.extra_names(kind))
                 users = sorted(self.kind_users.get((word, kind), ()))
                 items = []
                 for rt, path in users:
@@ -509,7 +562,8 @@ class Fields:
                       lists, "".join(links)))
         self.list_pages(site)
         self.function_pages(site)
-        entries = []
+        entries = [["patterns", "patterns/index.html", "the pattern language", 0, "pattern patterns"]]
+        entries += [[s, "datatypes/%s/index.html" % s, "data type", 0, "data type"] for s in built]
         for rt in sorted(self.types):
             entries.append([rt, "fields/%s/index.html" % rt, "" if names[rt] == rt else names[rt], 0, "record type"])
         for key in sorted(self.subs):
@@ -550,6 +604,25 @@ def reference_condition(rows, rule_path):
     return "" if "" in conditions else " or ".join(conditions)
 
 
+def two_lists(word, mine, other):
+    """One table of the pattern catalog's names and, beside them, what SkQE's reference list has."""
+    mine, other = dict(mine), dict(other)
+    rows = []
+    for n in sorted(set(mine) | set(other)):
+        cells = [str(n)] + (["0x%X" % (1 << n)] if word == "flag" else [])
+        name = mine.get(n)
+        theirs = "not named" if n not in other else "same" if other[n] == name else other[n]
+        cells += [esc(name) if name is not None else "not named", esc(theirs)]
+        rows.append("<tr>%s</tr>" % "".join("<td>%s</td>" % c for c in cells))
+    heads = ["Number", "Name"] if word == "enum" else ["Bit", "Mask", "Name"]
+    return table(heads + ["In the reference list"], rows)
+
+
+def unnamed_accepted(word, numbers):
+    return para("Of the %ss it accepts, %s no known name." % (word, "%s %s has" % (word, numbers[0])
+                if len(numbers) == 1 else "%ss %s have" % (word, ", ".join(map(str, numbers)))))
+
+
 def option_table(options):
     return table(["Number", "Name"], ["<tr><td>%d</td><td>%s</td></tr>" % (n, esc(t)) for n, t in options])
 
@@ -559,21 +632,42 @@ def bit_table(bits):
                                            for n, t in bits])
 
 
-def unnamed_bits(bits, width):
-    named = {n for n, _ in bits}
-    rest = [n for n in range(width) if n not in named]
-    if not rest:
+def placeholder_note(bits):
+    """SkQE's lists hold entries such as "Unknown 19", which name nothing."""
+    found = [(n, t) for n, t in bits if re.fullmatch(r"Unknown \d+", t)]
+    if not found:
         return ""
+    counted = " The number in them counts bits from 1, so it is one more than the bit's own number here." if all(
+        t == "Unknown %d" % (n + 1) for n, t in found) else ""
+    return para("Entries such as %s are placeholders in SkQE's list, not names.%s" % (found[0][1], counted), "note")
+
+
+def bit_runs(numbers):
     groups = []
-    for n in rest:
+    for n in numbers:
         if groups and n == groups[-1][1] + 1:
             groups[-1][1] = n
         else:
             groups.append([n, n])
-    text = ", ".join(str(a) if a == b else "%d to %d" % (a, b) for a, b in groups)
-    if len(rest) == 1:
-        return para("Bit %s is not known to be used." % text, "unnamed")
-    return para("Bits %s: not known to be used." % text, "unnamed")
+    return ", ".join(str(a) if a == b else "%d to %d" % (a, b) for a, b in groups)
+
+
+def unnamed_bits(bits, width, set_bits=None):
+    """What is said of the bits without a name. set_bits: bit -> how many values of the base masters set it,
+    or None when they were not counted."""
+    named = {n for n, _ in bits}
+    rest = [n for n in range(width) if n not in named]
+    if not rest:
+        return ""
+    text = "No name is known for bit%s %s." % ("" if len(rest) == 1 else "s", bit_runs(rest))
+    if set_bits is not None:
+        used = [(n, set_bits[str(n)]) for n in rest if set_bits.get(str(n))]
+        if not used:
+            text += " The five base masters set %s." % ("it in no value" if len(rest) == 1 else "none of them")
+        else:
+            text += " The five base masters do set %s." % ", ".join(
+                "bit %d (in %s value%s)" % (n, format(c, ","), "" if c == 1 else "s") for n, c in used)
+    return para(text, "unnamed")
 
 
 def display_words(text):

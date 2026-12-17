@@ -83,6 +83,7 @@ MUSC,Music type
 MUST,Music track
 NAVI,Navmesh information map
 NAVM,Navmesh
+NOTE,Note
 NPC_,Actor (NPC or creature)
 OTFT,Outfit
 PACK,AI package
