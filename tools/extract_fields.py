@@ -2,7 +2,8 @@
 
 Run by a maintainer when SkQE changes; the site build needs only data/.
 
-usage: python tools/extract_fields.py --skqe <skqe checkout> --released-db <build-db made by the released skqe>
+usage: python tools/extract_fields.py --skqe <skqe checkout> --skqe-w <skqe-w.exe>
+           --released-db <build-db made by the released skqe>
 """
 import argparse
 import csv
@@ -53,6 +54,7 @@ def main():
     ap.add_argument("--skqe", required=True)
     ap.add_argument("--released-db", dest="db",
                     help="without it, the released columns already in data/fields.json are kept")
+    ap.add_argument("--skqe-w", required=True, dest="skqew", help="for the record types a FormID field may name")
     args = ap.parse_args()
     data = os.path.join(args.skqe, "data")
     with open(os.path.join(data, "patterns.json"), encoding="utf-8") as f:
@@ -93,10 +95,21 @@ def main():
             sub["strings"] = localized[key]
         subs[key] = sub
 
+    # "RT.SIG|path" -> the record types SkQE's editor accepts there, where it restricts them
+    targets = {}
+    for key, sub in subs.items():
+        rt, sig = key.split(".", 1)
+        if sig == "Record Header" or not any(r["t"] == "formid" for r in sub["rows"]):
+            continue
+        answer = subprocess.run([args.skqew, "describe", "--type", rt, "--field", sig, "--json"], capture_output=True)
+        for leaf in json.loads(answer.stdout.decode("utf-8")).get("leaves", []):
+            if leaf["kind"] == "formid" and leaf["targets"] != "any":
+                targets[key + "|" + leaf["field"]] = leaf["targets"]
+
     tables = reference_tables(os.path.join(data, "ut_reference.sql"))
     commit = subprocess.run(["git", "-C", args.skqe, "rev-parse", "--short", "HEAD"],
                             capture_output=True, text=True).stdout.strip()
-    out = {"meta": {"skqe_commit": commit},
+    out = {"meta": {"skqe_commit": commit}, "targets": targets,
            "subs": subs, "order": order,
            "enums": tables["enum"], "flags": tables["flag"], "functions": tables["functions"],
            "value_links": tables["value_links"],

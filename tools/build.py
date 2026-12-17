@@ -78,6 +78,11 @@ def sentence(text):
 
 def filled(text):
     """A persistence reason's sentence with its placeholders written out."""
+    text = text.replace(" ({field})", "").replace("as its {field}", "for one of these")
+    # "the faction {referrer}" names the record by its kind
+    text = re.sub(r"\bthe (faction|package|location|navmesh|worldspace|portal|random door|current zone|teleport door|"
+                  r"form list) \{referrer\}", r"a \1", text, flags=re.I)
+    text = re.sub(r"\bthe (marker|water|occlusion plane|multibound volume) \{ref\}", r"{ref}", text)
     for mark, words in (("{ref}", "the reference"), ("{base}", "its base object"), ("{referrer_type}", "record"),
                         ("{referrer}", "another record"), ("{field}", "a field")):
         text = text.replace(mark, words)
@@ -520,6 +525,10 @@ def build(out):
         import fieldpages
         from entries import ERROR_WORDS
         effect, dangers, effects_text, possible, known = judge(rule, place, evidence, persistence)
+        # a statement shown under Potential dangers or Effect is not repeated under How it is known
+        said = set(dangers if effect == "confirmed" else []) | set(effects_text)
+        repeated = any(k in said for k in known)
+        known = [k for k in known if k not in said]
         up = "../" * rel.count("/")
         rt, sig = place["key"].split(".", 1)
         judged = field_name(place)
@@ -541,7 +550,7 @@ def build(out):
                 section("What triggers it", *trigger), see_data(rule, place),
                 dangers_section(effect, dangers, effects_text, possible, rule["tier"], rule["settled"],
                                 not_master_note(persistence.get(rule["id"]))),
-                known_section(known), report(code, up)]
+                known_section(known) if known or not repeated else "", report(code, up)]
         site.page(rel, "%s (%s)" % (code, field_name(place)) if len(rule["places"]) > 1 else code, "\n".join(body),
                   description=lead)
         effects[effect] += 1
@@ -736,13 +745,16 @@ def build_checks(site, catalog, codes, code_of, by_old, listing, index, effects,
         dangers = dedupe(r["sentence"] for r in rows if r["confirms"] == "yes")
         effects_text = dedupe(r["sentence"] for r in rows if r["effect"] in ("none", "expected"))
         possible = [sentence(why)] if why and not any(r["covers"] == "yes" for r in rows) else []
-        known = dedupe([r["sentence"] for r in rows] + known)
+        said = set(dangers if effect == "confirmed" else []) | set(effects_text)
+        repeated = any(r["sentence"] in said for r in rows)
+        known = dedupe(k for k in [r["sentence"] for r in rows] + known if k not in said)
         body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(sentence(what)),
                 '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
                 % (badge(tier, False), effect_tag(effect), esc(old)),
-                section("What it looks for", para(sentence(what))), section("Where it looks", para(where)),
+                section("Where it looks", para(where)),
                 section("See the same data with SkQE", see),
-                dangers_section(effect, dangers, effects_text, possible, tier, False), known_section(known),
+                dangers_section(effect, dangers, effects_text, possible, tier, False),
+                known_section(known) if known or not repeated else "",
                 section("Related", bullets(list(extra_related) +
                                            ['<a href="../../families/%s/index.html">The %s family</a>' % (family, family)])),
                 report(code, "../../")]

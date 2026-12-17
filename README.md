@@ -12,6 +12,7 @@ Python 3, no packages.
     python tools/build.py            # writes site/ (not committed)
     python tools/check_public.py     # public-text rules; fails on any problem
     python tools/check_truth.py     # no effect claim without an evidence row; fails on any problem
+    python tools/check_pages.py      # nothing said twice, no FormID without its record types
     python tools/check_links.py --http
     python tools/serve.py            # http://127.0.0.1:8123/skqe-guide/
 
@@ -32,6 +33,8 @@ The output is deterministic. GitHub Actions (`.github/workflows/pages.yml`) buil
 | `data/record_names.csv`, `data/record_counts.csv`, `data/entry_notes.csv` | record type names, their counts in the base masters, and the hand-written descriptions |
 | `data/place_text.csv` | a check's sentence for one of its fields, where the common one names other fields |
 | `data/limit_notes.csv` | the one statement of a value's limits, where it needs its own words |
+| `data/base_masters.json` | what the five base masters hold: records lacking a subrecord, values outside a stated range, flag bits set, findings of SkQE's check |
+| `data/extra_bit_names.csv` | a flag bit SkQE reads that its list does not name |
 | `data/check_codes.csv` | the code registry: append-only, a number is never reused |
 | `content/` | hand-written pages and the style and scripts |
 | `tools/` | generator and checks |
@@ -45,9 +48,17 @@ Field signature entries are `/fields/<record type>/<subrecord>/`, data types `/d
 
     python tools/extract.py --skqe <skqe checkout> --tiers <check_tiers.csv> --skqe-w <skqe-w> --released-db <db>
 
-    python tools/extract_fields.py --skqe <skqe checkout> --released-db <db>
+    python tools/extract_fields.py --skqe <skqe checkout> --skqe-w <skqe-w> --released-db <db>
     python tools/extract_examples.py --skqe <skqe checkout> --released-skqe <skqe> --skqe-w <skqe-w> --data <Data>
     python tools/check_fields.py --skqe <skqe checkout> --released-db <db>   # after the build
+
+Then what the base masters hold (the ranges are read from a built site, so build, extract, build again):
+
+    python tools/extract_base.py --released-db <db> --released-skqe <skqe> --skqe-w <skqe-w> --data <Data>
+    python tools/check_pages.py --released-db <db> --released-skqe <skqe> --skqe-w <skqe-w> --data <Data>
+
+The second counts the base masters again (about ten minutes) and fails when a page states, without saying so, what
+they contradict. Both need a database built from the five base masters alone.
 
 `<db>` is a small database built with the released SkQE 0.98.1 `skqe build-db`, so the SQL on the pages names only columns a
 reader has. Then run `tools/test_commands.py` (it needs a game installation and runs every command and query shape

@@ -8,11 +8,12 @@ import json
 import os
 import re
 
-from build import (ROOT, SKQE_W_RELEASE_NOTE, badge, code_block, esc, natural, para, record_names, report, table,
-                   type_label)
+import basecount
+from build import (ROOT, SKQE_W_RELEASE_NOTE, badge, code_block, esc, filled, natural, para, record_names, report,
+                   table, type_label)
 from constructs import constructs
 import limits
-from fieldpages import (FIELD_NOTES, NEXT_RELEASE_NAMES, Fields, anchor, display_words, evidence_line, field_url,
+from fieldpages import (FIELD_NOTES, NEXT_RELEASE_NAMES, Fields, anchor, bits_of, display_words, evidence_line, field_url,
                         kind_slug, reference_condition, sentence_of, shown, sig_slug)
 
 RECORD_HEADER = ("The 24 bytes in front of every record: its type, data size, flags, FormID, version control bytes "
@@ -29,6 +30,39 @@ SHOWS = {"float32_disp_rad2deg": "Stored in radians. SkQE's display form is degr
 SHOWS.update({t: "SkQE shows the stored value divided by 100."
               for t in ("int32_div100", "int16_div100", "uint8_div100", "uint16_div100", "uint32_div100")})
 TARGETS = re.compile(r"(?:(v is None or )|(v is not None and ))?target_type\(v\) in \{([^}]*)\}")
+# other forms of a rule that restricts what a FormID may name
+TARGET_WHEN = re.compile(r"f\('([A-Z0-9_]{4})\.(\w+)'\) != (\d+) or v is None or target_type\(v\) in \{([^}]*)\}")
+TARGET_ONE = re.compile(r"(?:(v is None or )|(v is not None and ))target_type\(v\) == '([A-Z0-9_]{4})'")
+TARGET_CHOSEN = re.compile(r"v is None or target_type\(v\) == \((.*) else None\)")
+CHOICE = re.compile(r"'([A-Z0-9_]{4})' if f\('([A-Z0-9_]{4})\.(\w+)'\) (?:== (\d+)|in \(([\d, ]+)\))")
+
+
+def target_sets(expr):
+    """The restrictions a rule expression puts on the record type: [(selector, values, record types, empty)].
+    selector "" with no values: always; empty: "may", "must" (not be empty) or "" (not said)."""
+    m = TARGETS.fullmatch(expr)
+    if m:
+        return [("", (), tuple(re.findall(r"'([A-Z0-9_]{4})'", m.group(3))),
+                 "may" if m.group(1) else "must" if m.group(2) else "")]
+    m = TARGET_WHEN.fullmatch(expr)
+    if m:
+        return [("%s.%s" % (m.group(1), m.group(2)), (int(m.group(3)),),
+                 tuple(re.findall(r"'([A-Z0-9_]{4})'", m.group(4))), "may")]
+    m = TARGET_ONE.fullmatch(expr)
+    if m:
+        return [("", (), (m.group(3),), "may" if m.group(1) else "must")]
+    m = TARGET_CHOSEN.fullmatch(expr)
+    if m:
+        out = []
+        for found in CHOICE.finditer(m.group(1)):
+            values = (int(found.group(4)),) if found.group(4) else tuple(int(x) for x in found.group(5).split(","))
+            out.append(("%s.%s" % (found.group(2), found.group(3)), values, (found.group(1),), "may"))
+        if len(out) != m.group(1).count(" if "):
+            raise SystemExit("a choice of record types was not read: " + expr)
+        return out
+    return []
+
+
 # one line per kind of check, for the Errors tables: what is wrong, not what would be right
 ERROR_WORDS = {
     "ck_range": "value out of range", "game_range": "value outside what the game takes",
@@ -97,6 +131,7 @@ def toc(parts):
 class Encyclopedia(Fields):
     def __init__(self, data, catalog, codes, evidence_path):
         super().__init__(data, catalog, codes, evidence_path)
+        self.persistence = catalog["persistence"]
         self.names = record_names()
         self.notes = {r["key"]: r["text"] for r in read("entry_notes.csv")}
         self.limit_notes = {(r["key"], r["path"]): r["text"] for r in read("limit_notes.csv")}
@@ -108,7 +143,7 @@ class Encyclopedia(Fields):
 
     def type_ref(self, up, rt, name=True):
         if rt not in self.types:
-            return esc(rt)
+            return esc(type_label(rt) if name and rt in self.names else rt)
         label = type_label(rt) if name else rt
         return '<a href="%sfields/%s/index.html">%s</a>' % (up, rt, esc(label))
 
@@ -202,28 +237,93 @@ class Encyclopedia(Fields):
         return "\n".join(parts)
 
     def facts_of_rule(self, key, path, rule, place, up):
-        """(the sentence, the list that goes with it) of a rule as a fact about the data; both empty when the name
-        tables already say it."""
+        """(the sentence, the list that goes with it, the record type restrictions) of a rule as a fact about the
+        data; all empty when the name tables already say it."""
         when = " This applies only %s." % place["when"] if place.get("when") else ""
-        m = TARGETS.fullmatch(rule["expr"])
-        if m:
-            found = re.findall(r"'([A-Z0-9_]{4})'", m.group(3))
-            empty = " It may be empty (00000000)." if m.group(1) else " It must not be empty." if m.group(2) else ""
+        found = target_sets(rule["expr"])
+        if found:
             rows = self.leaves(key).get(path, [])
             arm = reference_condition(rows, rule["path"]) if rows else ""
-            lead = "Accepted record types" + (" (%s)" % arm if arm else "")
-            tail = (empty + when).strip()
-            return "", '<p>%s:</p><ul class="types wide targets">%s</ul>%s' % (
-                esc(lead), "".join("<li>%s</li>" % self.type_ref(up, t) for t in found),
-                "<p>%s</p>" % esc(tail) if tail else "")
+            rest = "empty" if TARGET_CHOSEN.fullmatch(rule["expr"]) else ""
+            return "", "", [{"arm": arm, "when": place.get("when", ""), "types": types, "empty": empty, "rest": rest,
+                             "selector": selector, "values": values}
+                            for selector, values, types, empty in found]
         sentence = re.sub(r"^it must ", "Must ", place.get("expect", rule["expect"]))
         sentence = sentence[0].upper() + sentence[1:] + ("" if sentence.endswith(".") else ".")
         if rule["kind"] in ("enum", "flags_known_bits"):
             block = self.accepted_block(key, path, rule, place, up)
             if not block:
-                return "", ""
-            return para(sentence + when), re.sub(r"<p><a href=.*?</a> accepts:.*?</p>", "", block, count=1)
-        return para(sentence + when), ""
+                return "", "", []
+            # a table in which no value has a name adds nothing to the range the limit statement gives
+            cells = re.findall(r"<tr><td>[^<]*</td><td>([^<]*)</td></tr>", block)
+            if cells and set(cells) == {"name not known"} and self.range_of(rule, place, True, False):
+                return "", "", []
+            return para(sentence + when), re.sub(r"<p><a href=.*?</a> accepts:.*?</p>", "", block, count=1), []
+        return para(sentence + when), "", []
+
+    def choice_words(self, key, selector, values):
+        """"PTDA.type is 0 (Specific Reference)" """
+        options = {}
+        other = "%s.%s" % (key.split(".", 1)[0], selector.split(".")[0])
+        for row in self.subs.get(other, {}).get("rows", []):
+            if row["p"] == selector:
+                options.update(dict(self.lists(other, row)[0] or []))
+        return "%s is %s" % (selector, " or ".join(
+            "%d (%s)" % (v, options[v]) if v in options else str(v) for v in values))
+
+    def type_lists(self, key, path, entries, said_empty, up):
+        """The "Accepted record types" lists of one value, and whether they cover every way it is read."""
+        rows = [r for r in self.leaves(key).get(path, []) if r["t"] == "formid"]
+        conditions = {" and ".join(r["c"]) for r in rows}
+        only_formid = len(rows) == len(self.leaves(key).get(path, []))
+        grouped = collections.OrderedDict()
+        for e in entries:
+            grouped.setdefault((e["types"], e["selector"], e["values"], e["when"], e["empty"]), []).append(e)
+        # every check applies, so a list that holds a narrower one (same condition) is left out
+        for types, selector, values, when, empty in list(grouped):
+            if any(k[1:4] == (selector, values, when) and set(k[0]) < set(types) for k in grouped):
+                del grouped[(types, selector, values, when, empty)]
+        out, tails, covered = [], [], set()
+        for (types, selector, values, when, empty), group in grouped.items():
+            arms = [e["arm"] for e in group]
+            met = set()
+            for arm in arms:
+                met.update(conditions if arm == "" else arm.split(" or "))
+            conditional = [] if only_formid and conditions <= met else list(dict.fromkeys(a for a in arms if a))
+            if selector:
+                conditional.append("when " + self.choice_words(key, selector, values))
+            elif not when or (len(conditions) == 1 and conditions != {""}):
+                # a rule with its own condition covers the value when the value is only read in one case
+                covered.update(met)
+            lead = "Accepted record types" + (" (%s)" % " or ".join(conditional) if conditional else "")
+            tail = []
+            if not said_empty:
+                if empty == "must":
+                    tail.append("It must not be empty.")
+                elif empty == "may":
+                    tail.append("It may be empty (00000000).")
+            if when:
+                tail.append("This applies only %s." % when)
+            out.append('<p>%s:</p><ul class="types wide targets">%s</ul>' % (
+                esc(lead), "".join("<li>%s</li>" % self.type_ref(up, t) for t in types)))
+            tails.append("<p>%s</p>" % esc(" ".join(tail)) if tail else "")
+        # what holds for every one of the lists is said once, after them
+        if len(set(tails)) == 1:
+            out.append(tails[0])
+        else:
+            out = [a + b for a, b in zip(out, tails)]
+        complete = bool(entries) and conditions <= covered
+        rest = list(dict.fromkeys(e["selector"] for e in entries if e["rest"] == "empty"))
+        if rest:
+            out.append("<p>%s</p>" % esc("With another %s the check accepts only an empty value." % rest[0]))
+            complete = True
+        return [x for x in out if x], complete
+
+    def formid_paths(self, key):
+        """The values of a subrecord that hold a FormID (a record header's own FormID names no other record)."""
+        if key.endswith(".Record Header"):
+            return []
+        return [p for p, rows in self.leaves(key).items() if any(r["t"] == "formid" for r in rows)]
 
     def rows_of(self, key, path):
         """The evidence rows about one value: its own, and the subrecord's when the subrecord is that value."""
@@ -239,10 +339,11 @@ class Encyclopedia(Fields):
                        or [{"t": ""}])
         named = path is not None and bool(self.names_of(key, path))
         ranges, texts, choices, spare = [], [], [], []
-        for rule, place, sentence, _ in found:
+        for rule, place, sentence, *_ in found:
             own = self.range_of(rule, place, unsigned, named)
             if own:
-                entry = (own[0], own[1], "check " + self.check_link(rule, place, up), None)
+                besides = " (which %s)" % esc(own[2]) if own[2] else ""
+                entry = (own[0], own[1], "check " + self.check_link(rule, place, up) + besides, None)
                 if named and rule["kind"] == "enum":
                     choices.append(entry)
                     spare.append(sentence)
@@ -255,6 +356,9 @@ class Encyclopedia(Fields):
             if own:
                 ranges.append((own[0], own[1], esc(own[2]), row["sentence"]))
                 said.append(row["sentence"])
+        # "from 2 to .. or from .. to -1" already leaves out 0 and 1
+        if any(t.startswith("<p>Must be from 2 to ") for t in texts):
+            texts = [t for t in texts if not t.startswith("<p>Must not be one of 0 or 1.")]
         # a choice with named values is a range only beside another one; alone, the table says it
         if ranges:
             ranges = choices + ranges
@@ -270,11 +374,42 @@ class Encyclopedia(Fields):
     def names_of(self, key, path):
         return any(options for options, _, _, _ in (self.lists(key, r) for r in self.leaves(key).get(path, [])))
 
+    def base_note(self, key, path, words):
+        """What the five base masters hold that is outside a stated range."""
+        found = self.base["limits"].get("%s|%s|%s" % (key, path, words))
+        if not found or found["outside"] <= basecount.FEW:
+            return ""
+        number = lambda n: format(n, ",")
+        text = "In the five base masters, %s of %s stored values%s are not %s" % (
+            number(found["outside"]), number(found["total"]),
+            " of placed references" if "exterior" in found else "", words)
+        if "exterior" in found:
+            text += ": %s of %s in exterior cells and %s of %s in interior cells" % (
+                number(found["exterior"][0]), number(found["exterior"][1]),
+                number(found["interior"][0]), number(found["interior"][1]))
+        return '<p class="base">%s.</p>' % esc(text)
+
+    def finding_notes(self, key, found, up):
+        """What SkQE's own check reports there in the five base masters."""
+        out = []
+        rt, sig = key.split(".", 1)
+        for x in found:
+            rule, place = x[0], x[1]
+            n = self.base["findings"].get("%s|%s|%s" % (rule["id"], rt, sig), 0)
+            if n > basecount.FEW:
+                out.append('<p class="base">SkQE\'s check %s reports %s values of %s in the five base masters.</p>'
+                           % (self.check_link(rule, place, up), format(n, ","), esc(shown(sig))))
+        return list(dict.fromkeys(out))
+
     def valid_part(self, key, up, have_id):
         """The Valid Data section and the evidence sentences it says."""
+        header = key.endswith(".Record Header")
         by_path = collections.defaultdict(list)
         for rule, place in sorted(self.checks.get(key, []), key=lambda x: natural(self.codes[x[0]["id"]])):
-            path = None if key.endswith(".Record Header") else self.rule_row(key, rule, place)
+            if header:
+                path = "Record Header." + rule["leaf"] if rule["leaf"] else None
+            else:
+                path = self.rule_row(key, rule, place)
             by_path[path].append((rule, place) + self.facts_of_rule(key, path, rule, place, up))
         said = []
 
@@ -284,27 +419,36 @@ class Encyclopedia(Fields):
             said.extend(own)
             lists = list(dict.fromkeys(x[3] for x in found if x[3]))
             note = self.limit_notes.get((key, path))
+            notes = [n for n in dict.fromkeys(self.base_note(key, path, r[1]) for r in ranges) if n] if path else []
             if note:
-                links = {r["id"]: self.check_link(r, p, up) for r, p, _, _ in found}
+                links = {x[0]["id"]: self.check_link(x[0], x[1], up) for x in found}
                 marks = " ".join(limits.mark(x) for x in own)
+                words = "|".join(dict.fromkeys(r[1] for r in ranges))
                 text = re.sub(r"\{([A-Z0-9_-]+)\}", lambda m: links[m.group(1)], esc(note))
-                return ['<p class="limit" data-ev="%s">%s</p>' % (marks, text)] + lists
+                return ['<p class="limit" data-ev="%s" data-words="%s">%s</p>' % (marks, esc(words), text)
+                        ] + notes + lists
             statement = limits.paragraph(ranges, what)
-            return ([statement] if statement else []) + list(dict.fromkeys(texts)) + lists
+            return ([statement] if statement else []) + notes + list(dict.fromkeys(texts)) + lists
 
         def limits_of(path):
+            """(the blocks, the record type restrictions, True when they cover every reading)."""
             found = [x for x in by_path.get(path, []) if x[0]["kind"] != "persistence"]
             rows = self.rows_of(key, path) if path else []
             if path is None and len(self.leaves(key)) != 1:
                 rows = self.evidence.get((key, ""), [])
+            # an unconditional "must not be empty" is said once, not again with each list of types
+            said_empty = any(x[0]["expr"] == "v is not None" and not x[1].get("when") for x in found)
+            entries = [e for x in found for e in x[4]]
+            types, complete = self.type_lists(key, path, entries, said_empty, up)
+            tail = types + self.finding_notes(key, found, up)
             # several values can stand behind one path: each is named, and their ranges are not joined
             if path is not None and not key.endswith(".VMAD"):
-                return one(path, found, rows)
+                return one(path, found, rows) + tail, entries, complete
             groups = collections.OrderedDict()
             for x in found:
                 rule, place = x[0], x[1]
                 what = place.get("name") or rule["leaf"] or self.codes[rule["id"]]
-                if key.endswith(".Record Header") or (path is None and not rule["leaf"] and not place.get("name")):
+                if header or (path is None and not rule["leaf"] and not place.get("name")):
                     what = ""
                 groups.setdefault(what, []).append(x)
             out = []
@@ -315,24 +459,30 @@ class Encyclopedia(Fields):
                 if what and part and not part[0].startswith('<p class="limit"'):
                     part.insert(0, para(what + ":"))
                 out += part
-            return list(dict.fromkeys(out))
+            return list(dict.fromkeys(out + tail)), entries, complete
 
-        parts = limits_of(None)
-        unlimited = []
+        def other_types(path, entries, complete):
+            """(what to say under the value, True when it may name a record of any type)."""
+            if path not in self.formid_paths(key) or complete:
+                return "", False
+            if any(x[0]["expr"] == "v == 0" and x[1].get("when") for x in by_path.get(path, [])):
+                return "", False        # the other cases must be empty, which is said above
+            described = self.data["targets"].get(key + "|" + path)
+            if described and not entries:
+                return ('<p>Accepted record types:</p><ul class="types wide targets">%s</ul>'
+                        % "".join("<li>%s</li>" % self.type_ref(up, t) for t in described)), False
+            if key.split(".", 1)[1] == "CTDA" and path.startswith("CTDA.param"):
+                return ('<p class="types-by-function">%s the accepted record types depend on the condition function '
+                        'named in CTDA.func_idx.</p>' % ("In other cases" if entries else "As a FormID,")), False
+            if entries:
+                return '<p class="types-any">In other cases: any record type (SkQE lists no restriction).</p>', False
+            return "", True
+
+        parts = list(limits_of(None)[0])
+        unlimited, anything = [], []
         for path, rows in self.leaves(key).items():
             self.leaf_count += 1
-            blocks = []
-            variants = collections.OrderedDict()
-            for r in rows:
-                options, bits, _, _ = self.lists(key, r)
-                variants.setdefault(json.dumps([r["t"], options, bits]), [r, []])[1].append("; ".join(r["c"]))
-            for r, conditions in variants.values():
-                tables = self.value_tables(key, r, up)
-                if tables:
-                    when = " / ".join(c for c in dict.fromkeys(conditions) if c)
-                    if when and len(variants) > 1:
-                        tables = para(when[0].upper() + when[1:] + ":") + tables
-                    blocks.append(tables)
+            blocks = self.table_blocks(key, path, rows, up)
             if key.endswith(".CTDA") and path == "CTDA.func_idx":
                 blocks.append('<p>The number names a condition function from the <a href="%sfunctions/index.html">'
                               'list of condition functions</a>.</p>' % up)
@@ -340,24 +490,29 @@ class Encyclopedia(Fields):
                 blocks.append(para(FIELD_NOTES[(key, path)], "note"))
             if any(self.value_link(key, r["p"]) for r in rows):
                 blocks.append(para(NEXT_RELEASE_NAMES, "note"))
-            blocks += limits_of(path)
+            found, entries, complete = limits_of(path)
+            blocks += found
+            text, any_type = other_types(path, entries, complete)
+            if text:
+                blocks.append(text)
+            if any_type:
+                anything.append(path)
             for e in self.rows_of(key, path):
                 if e["source"] == "corpus":
                     blocks.append(evidence_line(e))
                     said.append(e["sentence"])
             if blocks:
                 label = " / ".join(dict.fromkeys(r["l"] for r in rows if r["l"]))
-                head = "<code>%s</code>" % esc(shown(path))
+                title = "<code>%s</code>" % esc(shown(path))
                 if label and not shown(path).endswith(label):
-                    head += " " + esc(label)
+                    title += " " + esc(label)
                 have_id.add(anchor(path))
-                parts.append('<h3 id="%s">%s</h3>\n%s' % (anchor(path), head, "\n".join(blocks)))
-            else:
+                parts.append('<h3 id="%s">%s</h3>\n%s' % (anchor(path), title, "\n".join(blocks)))
+            elif not any_type:
                 unlimited.append("<code>%s</code>" % esc(shown(path)))
         for path in self.lists_of(key):
             if path not in self.leaves(key):
-                found = one(path, [], self.evidence.get((key, path), []), shown(path) + " (the list)")
-                parts += found
+                parts += one(path, [], self.evidence.get((key, path), []), shown(path) + " (the list)")
         # what the base masters hold, stated for a list or the subrecord as a whole
         for (of, path), found in sorted(self.evidence.items()):
             if of == key and path not in self.leaves(key) and not (path == "" and len(self.leaves(key)) == 1):
@@ -365,9 +520,44 @@ class Encyclopedia(Fields):
                     if e["source"] == "corpus":
                         parts.append(evidence_line(e))
                         said.append(e["sentence"])
+        if anything:
+            parts.append('<p class="types-any" data-paths="%s">A FormID of any record type is accepted in %s: SkQE '
+                         'lists no restriction there.</p>' % (
+                             esc(" ".join(shown(p) for p in anything)),
+                             ", ".join("<code>%s</code>" % esc(shown(p)) for p in anything)))
         if unlimited and parts:
             parts.append("<p>No limit or list of names is recorded for: %s.</p>" % ", ".join(unlimited))
+        if not parts:
+            parts.append(para("No limit or list of names is recorded for this field signature."))
         return "\n".join(parts), set(said)
+
+    def table_blocks(self, key, path, rows, up):
+        """The named values and flag bits of one value. Readings that differ only in width share one table."""
+        variants = collections.OrderedDict()
+        for r in rows:
+            options, bits, word, kind = self.lists(key, r)
+            variants.setdefault(json.dumps([options, bits, kind]), []).append(r)
+        blocks = []
+        for same in variants.values():
+            widest = max(same, key=lambda r: bits_of(r["t"]) or 32)
+            tables = self.value_tables(key, widest, up)
+            if not tables:
+                continue
+            when = " / ".join(dict.fromkeys("; ".join(r["c"]) for r in same if r["c"]))
+            if when and len(variants) > 1:
+                tables = para(when[0].upper() + when[1:] + ":") + tables
+            narrower = collections.OrderedDict()
+            for r in same:
+                width = bits_of(r["t"]) or 32
+                if width < (bits_of(widest["t"]) or 32) and "Flag bits:" in tables:
+                    narrower.setdefault(width, []).append("; ".join(r["c"]))
+            for width, conditions in narrower.items():
+                text = " / ".join(dict.fromkeys(c for c in conditions if c))
+                tables += para("%s the value is %d byte%s, so it has bits 0 to %d only." % (
+                    (text[0].upper() + text[1:] + ",") if text else "In one reading", width // 8,
+                    "" if width == 8 else "s", width - 1), "note")
+            blocks.append(tables)
+        return blocks
 
     def behaviour_part(self, key, said):
         items = []
@@ -385,37 +575,53 @@ class Encyclopedia(Fields):
             return '<ul class="evidence">%s</ul>' % "".join(dict.fromkeys(items))
         if said:
             return para("What the Creation Kit was found to do with this field is under Valid Data.")
-        if key.endswith((".EDID", ".VMAD")):
-            return ('<p>No test result for this record type is stated here. See <a href="../../../about/index.html">'
-                    'About</a> for behaviour inferred from similar fields.</p>')
-        return para("Nothing has been recorded about what the Creation Kit does with this field.")
+        return ""
 
     def error_rows(self, key, found, up):
         seen = {}
         for rule, place in found:
             seen.setdefault(rule["id"], (rule, place))
-        rows = []
+        rows, said = [], []
         for rule, place in sorted(seen.values(), key=lambda x: (-x[0]["tier"], natural(self.codes[x[0]["id"]]))):
             sig = place["key"].split(".", 1)[1]
             path = None if sig == "Record Header" else self.rule_row(place["key"], rule, place)
             where = shown(path) if path else sig
             if place["key"] != key:
                 where = "%s %s" % (place["key"].split(".")[0], where)
-            rows.append("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-                badge(rule["tier"], rule["settled"]), esc("%s: %s" % (where, ERROR_WORDS[rule["kind"]])),
-                self.check_link(rule, place, up)))
+            what = ERROR_WORDS[rule["kind"]]
+            if sig == "Record Header" and rule["leaf"]:
+                where = "Record Header." + rule["leaf"]
+            if rule["kind"] == "persistence" and rule["id"] in self.persistence:
+                what = filled(self.persistence[rule["id"]]["why_short"]).rstrip(".")
+            said.append((rule, place, badge(rule["tier"], rule["settled"]), "%s: %s" % (where, what)))
+        texts = [(x[2], x[3]) for x in said]
+        longer = []
+        for rule, place, tier, text in said:
+            if texts.count((tier, text)) > 1:
+                asked = place.get("expect", rule["expect"])
+                if place.get("when"):
+                    asked += " (%s)" % place["when"]
+                text = "%s - %s" % (text, filled(asked).rstrip("."))
+            longer.append((rule, place, tier, text))
+        texts = [(x[2], x[3]) for x in longer]
+        for rule, place, tier, text in longer:
+            if texts.count((tier, text)) > 1:
+                text += " (%s)" % rule["id"]
+            rows.append("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (tier, esc(text),
+                                                                       self.check_link(rule, place, up)))
         return rows
 
     def errors_part(self, key, up):
         rows = self.error_rows(key, self.checks.get(key, []) + self.read_by.get(key, []), up)
-        return table(["Severity", "Error", "Code"], rows, "errors") if rows else ""
+        return (table(["Severity", "Error", "Code"], rows, "errors") if rows
+                else para("No check of SkQE names this field signature."))
 
     def field_entry(self, site, key):
         rt, sig = key.split(".", 1)
         rel = field_url(rt, sig)
         up = "../" * rel.count("/")
-        display = self.subs[key].get("display") or ("record header" if sig == "Record Header" else "unnamed")
-        title = "%s %s - %s" % (rt, shown(sig), display)
+        display = self.subs[key].get("display") or ("record header" if sig == "Record Header" else "")
+        title = "%s %s - %s" % (rt, shown(sig), display) if display else "%s %s" % (rt, shown(sig))
         have_id = set()
         valid, said = self.valid_part(key, up, have_id)       # first: its headings carry the value anchors
         read_it = re.sub(r"^<section><h2>Read it with SkQE</h2>|</section>$", "", self.read_section(key))
@@ -438,10 +644,18 @@ class Encyclopedia(Fields):
         out = collections.defaultdict(set)
         for key, found in self.checks.items():
             rt, sig = key.split(".", 1)
-            for rule, _ in found:
-                m = re.search(r"target_type\(v\) in \{([^}]*)\}", rule["expr"])
-                if m:
-                    out[(rt, sig)].update(re.findall(r"'([A-Z0-9_]{4})'", m.group(1)))
+            lists = collections.defaultdict(list)       # one value under one condition -> its type lists
+            for rule, place in found:
+                for selector, values, types, _ in target_sets(rule["expr"]):
+                    where = (self.rule_row(key, rule, place), selector, values, place.get("when", ""), rule["path"])
+                    lists[where].append(set(types))
+            for same in lists.values():
+                for types in same:
+                    if not any(other < types for other in same):
+                        out[(rt, sig)].update(types)
+        for name, types in self.data["targets"].items():
+            rt, sig = name.split("|")[0].split(".", 1)
+            out[(rt, sig)].update(types)
         return out
 
     def type_entry(self, site, rt, check_types):
@@ -455,15 +669,18 @@ class Encyclopedia(Fields):
         for sig in sigs:
             key = rt + "." + sig
             found = order.get(sig, [])
-            always = "yes" if sig == "Record Header" or any(o[3] for o in found) else "no"
+            always = "yes" if sig == "Record Header" else self.presence(key)[0]
             kinds = ", ".join(self.datatype_ref(up, s) for s in self.types_of(key))
             rows.append('<tr><td>%s</td><td><a href="%s/index.html">%s</a></td><td>%s</td><td>%s</td><td>%s</td>'
                         '<td>%s</td></tr>' % (", ".join(map(str, sorted({o[1] for o in found}))), sig_slug(sig),
                                               esc(shown(sig)), esc(self.subs[key].get("display", "")), always,
                                               "yes" if self.subs[key].get("multi") else "no", kinds))
         signatures = (para("In the order the Creation Kit writes them; those without a position are not in SkQE's "
-                           "write order. Required means always present.", "note")
-                      + table(["Order", "Signature", "Name", "Required", "Repeats", "Data type"], rows, "subs"))
+                           "write order. \"In all base records\" says whether every record of this type in the five "
+                           "base masters has the field signature (deleted records left out; - where they hold none). "
+                           "It does not say what the game's loading code requires.", "note")
+                      + table(["Order", "Signature", "Name", "In all base records", "Repeats", "Data type"], rows,
+                              "subs"))
 
         into, out = collections.defaultdict(set), collections.defaultdict(set)
         for (other, sig), targets in self.references().items():
@@ -481,9 +698,11 @@ class Encyclopedia(Fields):
                     '<a href="%s%s">%s</a>' % (up, field_url(other if found is into else rt, s), esc(shown(s)))
                     for s in sorted(found[other]))
                 lines.append("<tr><td>%s</td><td>%s</td></tr>" % (self.type_ref(up, other), links))
-            body = table(["Record type", column], lines, "refs") if lines else para("None recorded.")
-            parts.append("<h3>%s</h3>\n%s" % (heading, body))
-        parts.append(para("Only fields whose accepted record types SkQE records are counted.", "note"))
+            if lines:
+                parts.append("<h3>%s</h3>\n%s" % (heading, table(["Record type", column], lines, "refs")))
+        if parts:
+            parts.append(para("Only fields whose accepted record types SkQE records are counted. A field that "
+                              "accepts a record of any type is not listed.", "note"))
 
         facts = []
         total = self.counts.get(rt, [])
@@ -497,6 +716,7 @@ class Encyclopedia(Fields):
             facts.append(table(["Bit", "Mask", "Name"], [
                 "<tr><td>%d</td><td>0x%X</td><td>%s</td></tr>" % (n, 1 << n, esc(t))
                 for n, t in self.data["flags"][kind]]))
+            facts.append(self.extra_names(kind))
         header = self.checks.get(rt + ".Record Header", [])
         if any(r["kind"] == "persistence" for r, _ in header):
             facts.append(para("Some records of this type need the Persistent flag (0x400); the reasons are the "
@@ -563,6 +783,9 @@ class Encyclopedia(Fields):
                 if tail.startswith("[") and labels.get(p):
                     tail = labels[p]
                 values.append(tail or "(the value)")
+            if not values:
+                # a count or a size has no name of its own: say what the row is
+                values = [r["l"] or r["t"] for r in self.subs[key]["rows"] if datatype_of(r["t"]) == slug]
             names = ", ".join(dict.fromkeys(values))
             if len(names) > 90:
                 names = names[:90].rsplit(",", 1)[0] + ", and more"

@@ -14,11 +14,15 @@ import os
 import subprocess
 
 from constructs import constructs, decode
+from layout import layout
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 MASTERS = ["Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm"]
 TRIES = 25          # catalog entries tried for one construct before it is left without an example
 MAX_BYTES, MAX_VALUES, MAX_TEXT = 48, 10, 60
+# value types whose example must hold a value that was decoded as that type: a union's example record may take
+# another arm
+DECODED = {"bool": (bool, 1), "bool32": (bool, 4)}
 
 
 def main():
@@ -60,7 +64,19 @@ def main():
             shown[(master, form)] = json.loads(text) if text else None
         return shown[(master, form)]
 
-    def example(key):
+    def paths_of(key, token):
+        """The paths of a subrecord's values that have the token's type, or None when any record will do."""
+        kind = token.split(":", 1)[1] if token.startswith("type:") else ""
+        if kind not in DECODED:
+            return None
+        sig = key.split(".", 1)[1]
+        return {r["p"] for r in layout(patterns[key], sig, {}) if r["t"] == kind}
+
+    def is_decoded(value, kind):
+        wanted, size = DECODED[kind]
+        return isinstance(value[3], wanted) and value[2] == size
+
+    def example(key, token):
         rt, sig = key.split(".", 1)
         if sig == "Record Header" or any(not 32 < ord(c) < 127 for c in sig):
             return None
@@ -76,6 +92,21 @@ def main():
                         if isinstance(value, str) and len(value) > MAX_TEXT:
                             value = value[:MAX_TEXT] + "..."
                         values.append([v.get("path", ""), v.get("offset"), v.get("size"), value])
+                    kind = token.split(":", 1)[1] if paths_of(key, token) is not None else ""
+                    if kind:
+                        every = []
+                        for v in sub["values"]:
+                            p = v.get("path", "")
+                            full = sig if not p else sig + (p if p.startswith("[") else "." + p)
+                            value = [p, v.get("offset"), v.get("size"), v.get("text") or v.get("value")]
+                            if "value" in v and isinstance(v["value"], bool):
+                                value[3] = v["value"]
+                            if full in paths_of(key, token) and is_decoded(value, kind):
+                                every.append(value)
+                        if not every:
+                            continue
+                        if not any(is_decoded(v, kind) for v in values):
+                            values = values[:MAX_VALUES - 1] + every[:1]
                     editor = [s["values"][0]["value"] for s in record["subs"]
                               if s["sig"] == "EDID" and s.get("values")]
                     return {"key": key, "record": "%s %s" % (rt, form), "edid": editor[0] if editor else "",
@@ -85,14 +116,27 @@ def main():
 
     out, missing = {}, []
     for token, uses in sorted(constructs(patterns).items()):
-        for _, _, key in uses[:TRIES]:
-            found = example(key)
+        if token.split(":", 1)[-1] in DECODED:
+            # an entry without a union shows the type most plainly
+            uses = sorted(uses, key=lambda u: '"union"' in json.dumps(decode(patterns[u[2]])))
+        for _, _, key in uses[:TRIES if token.split(":", 1)[-1] not in DECODED else len(uses)]:
+            found = example(key, token)
             if found:
                 out[token] = found
                 break
         else:
             missing.append(token)
         print(token, "->", out.get(token, {}).get("record", "NONE"), flush=True)
+
+    # the plugin header's only 8-byte value: skqe-w show does not list the header, skqe info reads it
+    for master in MASTERS[1:]:
+        info = json.loads(run([a.released_skqe, "info", os.path.join(a.data, master), "--json"]))
+        size = int(info["masters"][0]["size"])
+        out["type:uint64"] = {"key": "TES4.DATA", "record": "TES4 " + master, "edid": "", "size": 8,
+                              "hex": size.to_bytes(8, "little").hex().upper(), "values": [["master_size", 0, 8, size]],
+                              "values_total": 1, "by": "info"}
+        break
+    missing = [t for t in missing if t != "type:uint64"]
 
     def dump(name, value):
         with open(os.path.join(ROOT, "data", name), "w", encoding="utf-8", newline="\n") as f:

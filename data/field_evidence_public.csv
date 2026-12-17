@@ -1,7 +1,7 @@
 record_type,sig,path,source,conditional,sentence
-ACHR,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-ACHR,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-ACHR,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+ACHR,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+ACHR,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+ACHR,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 ACHR,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 ACHR,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 ACHR,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -104,7 +104,7 @@ ALCH,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 ALCH,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 ALCH,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 ALCH,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-ALCH,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+ALCH,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 ALCH,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 ALCH,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 ALCH,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -553,7 +553,7 @@ COBJ,COED,COED.global_variable_or_rank,ck_load,,"When the Creation Kit 1.7.99 lo
 COBJ,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 COBJ,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 COBJ,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-COBJ,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+COBJ,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 COBJ,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 COBJ,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 COBJ,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -613,7 +613,7 @@ CPTH,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 CPTH,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 CPTH,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 CPTH,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-CPTH,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+CPTH,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 CPTH,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 CPTH,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 CPTH,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -732,7 +732,7 @@ ENCH,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 ENCH,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 ENCH,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 ENCH,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-ENCH,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+ENCH,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 ENCH,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 ENCH,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 ENCH,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -795,7 +795,7 @@ FACT,CRVA,CRVA.unknown,ck_load_neutral,,The Creation Kit 1.7.99 loads this field
 FACT,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 FACT,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 FACT,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-FACT,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+FACT,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 FACT,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 FACT,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 FACT,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -975,7 +975,7 @@ IDLE,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 IDLE,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 IDLE,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 IDLE,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-IDLE,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+IDLE,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 IDLE,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 IDLE,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 IDLE,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1033,7 +1033,7 @@ INFO,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 INFO,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 INFO,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 INFO,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-INFO,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+INFO,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 INFO,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 INFO,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 INFO,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1057,7 +1057,7 @@ INGR,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 INGR,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 INGR,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 INGR,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-INGR,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+INGR,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 INGR,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 INGR,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 INGR,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1280,7 +1280,7 @@ LSCR,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 LSCR,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 LSCR,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 LSCR,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-LSCR,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+LSCR,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 LSCR,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 LSCR,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 LSCR,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1357,7 +1357,7 @@ MESG,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 MESG,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 MESG,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 MESG,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-MESG,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+MESG,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 MESG,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 MESG,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 MESG,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1368,7 +1368,7 @@ MGEF,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 MGEF,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 MGEF,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 MGEF,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-MGEF,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+MGEF,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 MGEF,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 MGEF,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 MGEF,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1515,7 +1515,7 @@ MUST,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 MUST,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 MUST,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 MUST,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-MUST,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+MUST,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 MUST,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 MUST,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 MUST,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1650,7 +1650,7 @@ PACK,CNAM,,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written;
 PACK,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 PACK,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PACK,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-PACK,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+PACK,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PACK,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 PACK,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 PACK,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1677,9 +1677,9 @@ PACK,VMAD,VMAD[4][5][n],code_reading,,"Read from the Creation Kit's code: for th
 PACK,VMAD,VMAD[4][5][n][4][n],code_reading,,"Read from the Creation Kit's code: for this list, when its count or an index into it goes out of range, data past the limit is lost when the Creation Kit saves."
 PACK,VMAD,VMAD[4][5][n][4][n][3][n],code_reading,,"Read from the Creation Kit's code: for this list, when its count or an index into it goes out of range, data past the limit is lost when the Creation Kit saves."
 PACK,VMAD,VMAD[4][5][n][4][n][3][n][3][n],code_reading,,"Read from the Creation Kit's code: this value is used as a count or index, and when it goes out of range, data past the limit is lost when the Creation Kit saves."
-PARW,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PARW,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PARW,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+PARW,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PARW,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PARW,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 PARW,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PARW,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PARW,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -1707,9 +1707,9 @@ PARW,XMBR,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 PARW,XPWR,XPWR.reference_id,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PARW,XRNK,,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 PARW,XSCL,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 655.35."
-PBAR,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PBAR,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PBAR,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+PBAR,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PBAR,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PBAR,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 PBAR,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PBAR,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PBAR,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -1737,9 +1737,9 @@ PBAR,XMBR,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 PBAR,XPWR,XPWR.reference_id,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PBAR,XRNK,,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 PBAR,XSCL,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 655.35."
-PBEA,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PBEA,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PBEA,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+PBEA,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PBEA,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PBEA,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 PBEA,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PBEA,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PBEA,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -1767,9 +1767,9 @@ PBEA,XMBR,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 PBEA,XPWR,XPWR.reference_id,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PBEA,XRNK,,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 PBEA,XSCL,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 655.35."
-PCON,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PCON,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PCON,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+PCON,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PCON,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PCON,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 PCON,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PCON,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PCON,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -1802,7 +1802,7 @@ PERK,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 PERK,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 PERK,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PERK,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-PERK,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+PERK,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PERK,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 PERK,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 PERK,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -1820,9 +1820,9 @@ PERK,VMAD,VMAD[4][5][n],code_reading,,"Read from the Creation Kit's code: for th
 PERK,VMAD,VMAD[4][5][n][4][n],code_reading,,"Read from the Creation Kit's code: for this list, when its count or an index into it goes out of range, data past the limit is lost when the Creation Kit saves."
 PERK,VMAD,VMAD[4][5][n][4][n][3][n],code_reading,,"Read from the Creation Kit's code: for this list, when its count or an index into it goes out of range, data past the limit is lost when the Creation Kit saves."
 PERK,VMAD,VMAD[4][5][n][4][n][3][n][3][n],code_reading,,"Read from the Creation Kit's code: this value is used as a count or index, and when it goes out of range, data past the limit is lost when the Creation Kit saves."
-PFLA,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PFLA,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PFLA,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+PFLA,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PFLA,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PFLA,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 PFLA,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PFLA,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PFLA,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -1850,9 +1850,9 @@ PFLA,XMBR,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 PFLA,XPWR,XPWR.reference_id,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PFLA,XRNK,,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 PFLA,XSCL,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 655.35."
-PGRE,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PGRE,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PGRE,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+PGRE,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PGRE,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PGRE,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 PGRE,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PGRE,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PGRE,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -1878,9 +1878,9 @@ PGRE,XMBR,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 PGRE,XPWR,XPWR.reference_id,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PGRE,XRNK,,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 PGRE,XSCL,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 655.35."
-PHZD,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PHZD,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PHZD,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+PHZD,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PHZD,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PHZD,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 PHZD,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PHZD,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PHZD,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -1906,9 +1906,9 @@ PHZD,XMBR,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 PHZD,XPWR,XPWR.reference_id,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 PHZD,XRNK,,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 PHZD,XSCL,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 655.35."
-PMIS,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PMIS,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-PMIS,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+PMIS,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PMIS,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+PMIS,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 PMIS,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PMIS,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 PMIS,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -2001,7 +2001,7 @@ QUST,COED,COED.global_variable_or_rank,ck_load,,"When the Creation Kit 1.7.99 lo
 QUST,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 QUST,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 QUST,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-QUST,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+QUST,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 QUST,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 QUST,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 QUST,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -2088,9 +2088,9 @@ RACE,TINV,,ck_dialog,,The Creation Kit's editing window for this record takes va
 RACE,TINV,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: 0 or more. A value outside them is reported or changed."
 RACE,VTCK,VTCK.female_voice,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 RACE,VTCK,VTCK.legacy_voice,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
-REFR,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-REFR,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from -30000 to 30000. A value outside them is reported or changed."
-REFR,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: -30000 or more. A value outside them is reported or changed."
+REFR,DATA,DATA.pos_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+REFR,DATA,DATA.pos_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a reference in an interior cell with this value outside -30000 to 30000; the value is kept."
+REFR,DATA,DATA.pos_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for a value of -30000 or less; the value is kept."
 REFR,DATA,DATA.rot_x,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 REFR,DATA,DATA.rot_y,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
 REFR,DATA,DATA.rot_z,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field."
@@ -2181,7 +2181,7 @@ SCEN,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 SCEN,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 SCEN,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SCEN,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-SCEN,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+SCEN,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SCEN,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 SCEN,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 SCEN,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -2225,7 +2225,7 @@ SCRL,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 SCRL,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 SCRL,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SCRL,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-SCRL,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+SCRL,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SCRL,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 SCRL,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 SCRL,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -2322,7 +2322,7 @@ SMBN,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 SMBN,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 SMBN,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SMBN,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-SMBN,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+SMBN,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SMBN,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 SMBN,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 SMBN,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -2332,7 +2332,7 @@ SMEN,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 SMEN,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 SMEN,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SMEN,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-SMEN,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+SMEN,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SMEN,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 SMEN,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 SMEN,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -2342,7 +2342,7 @@ SMQN,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 SMQN,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 SMQN,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SMQN,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-SMQN,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+SMQN,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SMQN,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 SMQN,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 SMQN,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -2355,7 +2355,7 @@ SNDR,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 SNDR,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 SNDR,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SNDR,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-SNDR,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+SNDR,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SNDR,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 SNDR,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 SNDR,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
@@ -2381,7 +2381,7 @@ SPEL,CIS2,,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warn
 SPEL,CTDA,CTDA.comp_value,ck_load_neutral,,With bit 0x4 of type_flags clear (the value is a number): The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.
 SPEL,CTDA,CTDA.comp_value,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SPEL,CTDA,CTDA.func_idx,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field. The values it takes without doing so are from 0 to 736."
-SPEL,CTDA,CTDA.reference,ck_load,,"With bit 0x4 of type_flags set (the value is the FormID of a global): When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
+SPEL,CTDA,CTDA.reference,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 SPEL,CTDA,CTDA.run_on,ck_dialog,,The Creation Kit's editing window for this record takes values from 0 to 8 (as stored in the plugin) and does not accept an entry outside it.
 SPEL,CTDA,CTDA.run_on,ck_load,,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. Recorded limits of its load test: from 0 to 7. A value outside them is reported or changed."
 SPEL,CTDA,CTDA.type_flags,ck_load_neutral,,The Creation Kit 1.7.99 loads this field as written; no check of its value on load was found.

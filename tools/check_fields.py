@@ -32,17 +32,29 @@ def value_tables(text):
     out = []
     for table in re.findall(r"<table>(.*?)</table>", text, re.S):
         head = re.findall(r"<th>(.*?)</th>", table.split("</thead>")[0])
+        both = head[-1:] == ["In the reference list"]
+        if both:
+            head = head[:-1]
         if head == ["Number", "Name"]:
             word = "enum"
         elif head == ["Bit", "Mask", "Name"]:
             word = "flag"
         else:
             continue
-        pairs = []
+        pairs, others = [], []
         for row in ROW.findall(table.split("<tbody>")[1]):
             cells = CELL.findall(row)
-            pairs.append((int(cells[0]), html.unescape(cells[-1])))
+            if both:
+                number, name, theirs = int(cells[0]), html.unescape(cells[-2]), html.unescape(cells[-1])
+                if name != "not named":
+                    pairs.append((number, name))
+                if theirs != "not named":
+                    others.append((number, name if theirs == "same" else theirs))
+            else:
+                pairs.append((int(cells[0]), html.unescape(cells[-1])))
         out.append((word, tuple(pairs)))
+        if both:
+            out.append((word, tuple(others)))
     return out
 
 

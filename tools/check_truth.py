@@ -42,6 +42,9 @@ CONDITIONAL = "In some records, depending on other values or settings: "
 SECTIONS = ["what", "pattern", "data-type", "valid-data", "behaviour", "errors", "read"]
 
 
+TARGETS_READ = {}
+
+
 def check_entry(rt, sig, key, text, catalog, fail, rel):
     """An encyclopedia entry: its sections, its one description and what it says a FormID accepts."""
     found = re.findall(r'<section id="([a-z-]+)">', text)
@@ -59,20 +62,25 @@ def check_entry(rt, sig, key, text, catalog, fail, rel):
     what = re.search(r'<section id="what"><h2>[^<]*</h2>\s*<p[^>]*>(.*?)</p>', text, re.S)
     if not what or html.unescape(what.group(1)) not in (notes.get(key), "Purpose not yet described."):
         fail("description with no basis", rel)
-    accepted, empty = [], set()
+    with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
+        described = json.load(f)["targets"] if not TARGETS_READ else TARGETS_READ
+    TARGETS_READ.update(described)
+    accepted = [set(v) for k, v in described.items() if k.split("|")[0] == key]
+    empty = set()
     for rule in catalog["rules"]:
         if rule["status"] == "off" or not any(p["key"] == key for p in rule["places"]):
             continue
-        m = re.search(r"target_type\(v\) in \{([^}]*)\}", rule["expr"])
-        if m:
-            accepted.append(set(re.findall(r"'([A-Z0-9_]{4})'", m.group(1))))
+        if "target_type(v)" in rule["expr"]:
+            for braces, one, chosen in re.findall(r"target_type\(v\) in \{([^}]*)\}|target_type\(v\) == '(\w{4})'"
+                                                  r"|'(\w{4})' if ", rule["expr"]):
+                accepted.append(set(re.findall(r"'([A-Z0-9_]{4})'", braces)) if braces else {one or chosen})
             empty.add("It must not be empty." if "v is not None and" in rule["expr"] else
                       "It may be empty (00000000)." if "v is None or" in rule["expr"] else "")
     check_limits(text, fail, rel)
     for block in re.findall(r'<ul class="types wide targets">(.*?)</ul>', text, re.S):
         listed = {x[:4] for x in re.findall(r"<li>(?:<a [^>]*>)?([^<]*)", block)}
         if listed not in accepted:
-            fail("accepted record types that no rule lists", rel)
+            fail("accepted record types that neither a rule nor SkQE's editor lists", rel)
     for said in ("It must not be empty.", "It may be empty (00000000)."):
         if said in text and said not in empty:
             fail("says %s without a rule" % said, rel)

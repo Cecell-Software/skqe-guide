@@ -192,7 +192,7 @@
    "str8"
   ],
   [
-   "Text with its length in front, as a 2-byte number (str16) or a 1-byte number (str8), and no zero byte at the end. It occurs mostly inside script data (VMAD)."
+   "Text with its length in front, as a 2-byte number, and no zero byte at the end. It occurs mostly inside script data (VMAD)."
   ]
  ],
  "str32": [
