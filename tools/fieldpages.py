@@ -13,6 +13,21 @@ from build import (BUILD_DB, EXPORT_AS, NOT_EXPORTED, PLACEHOLDERS, ROOT, SKQE_R
                    esc, natural, para, report, section, shell_arg, table)
 
 INLINE_LIMIT = 100          # a longer list is shown on its own page only
+NEXT_RELEASE_NAMES = ("The names in this list are shown by the next release of SkQE (skqe-w describe); the released "
+                      "0.98.1 gives the number.")
+# the operator of a condition, as the Creation Kit's own table of operators orders them
+OPERATORS = ["==", "!=", ">", ">=", "<", "<="]
+# values only a check constrains, with names taken from SkQE's lists: check id -> (list, list name) or names
+CHECK_NAMES = {"S-SHARED-085": ("flag", "vmad_fragment"), "S-SHARED-086": ("flag", "vmad_fragment"),
+               "S-SHARED-087": ("flag", "vmad_fragment")}
+CHECK_NAMES.update({"S-SHARED-055": ("enum", "vmad_script_status"), "S-SHARED-056": ("enum", "vmad_script_status"),
+                    "S-SHARED-057": ("enum", "vmad_property_type"), "S-SHARED-058": ("enum", "vmad_property_type"),
+                    "B-IMAD-059": ("enum", "imad_dnam_mode")})
+CHECK_NAMES.update({"S-SHARED-%03d" % n: ("flag", "vmad_object_handle_flags") for n in range(63, 73)})
+FIELD_NOTES = {
+    ("CELL.XCLC", "XCLC.land_flags"): 'The Creation Kit\'s Cell window has four "Force Hide Land" boxes, Quad 1 to '
+                                      "Quad 4; which bit is which box is not established.",
+}
 NOT_A_NAME = re.compile(r"^(unknown|unused|data|flags|marker)\b", re.I)
 FORM_SQL = ("(SELECT name FROM plugins WHERE plugin_no = c.form_key >> 24) || ':' ||\n"
             "       printf('%06X', c.form_key & 0xFFFFFF) AS form")
@@ -143,6 +158,10 @@ class Fields:
             for word, kind in (("enum", info[2]), ("flag", info[3])):
                 if kind:
                     self.kind_users[(word, kind)].add((rt, path))
+        for name, (word, kind) in data.get("value_links", {}).items():
+            rt, sig, inner = name.split(".", 2)
+            path = sig if not inner else sig + inner if inner.startswith("[") else sig + "." + inner
+            self.kind_users[(word, kind)].add((rt, path))
         for rt in self.types:
             kind = rt.lower() + "_head"
             if kind in data["flags"] and rt + ".Record Header" in self.subs:
@@ -178,10 +197,27 @@ class Fields:
             elif column[2]:
                 word, kind = "enum", column[2]
                 options = options or self.data["enums"][kind]
+        link = self.value_link(key, row["p"])
+        # XLOC's first byte is the lock level: the released database links its column to the flag list instead
+        if link and integer and not options and (not word or (key, row["p"]) == ("REFR.XLOC", "XLOC[0]")):
+            word, kind = link
+            if word == "flag":
+                bits = bits or self.data["flags"][kind]
+            else:
+                options, bits = self.data["enums"][kind], None
         if sig == "Record Header" and row["p"] == "Record Header.flags" and rt.lower() + "_head" in self.data["flags"]:
             word, kind = "flag", rt.lower() + "_head"
             bits = self.data["flags"][kind]
         return options, bits, word, kind
+
+    def value_link(self, key, path):
+        """(word, list) of a value name link, or None."""
+        sig = key.split(".", 1)[1]
+        if not path:
+            return None
+        inner = path[len(sig):].lstrip(".")
+        links = self.data.get("value_links", {})
+        return links.get(key + "." + inner) or links.get(key + "." + re.sub(r"(?<=\w)\[\d+\]", "[n]", inner))
 
     def layout_key(self, key):
         sig = key.split(".", 1)[1]
@@ -417,8 +453,12 @@ class Fields:
                 if tables:
                     parts.append(tables)
             if key.endswith(".CTDA") and path == "CTDA.func_idx":
-                parts.append('<p>The function number: see the <a href="%sfunctions/index.html">list of condition '
-                             'functions</a>.</p>' % up)
+                parts.append('<p>The number names a condition function: see the <a href="%sfunctions/index.html">'
+                             'list of condition functions</a> for the name of each number.</p>' % up)
+            if (key, path) in FIELD_NOTES:
+                parts.append(para(FIELD_NOTES[(key, path)], "note"))
+            if any(self.value_link(key, r["p"]) for r in rows):
+                parts.append(para(NEXT_RELEASE_NAMES, "note"))
             for e in self.evidence.get((key, path), []):
                 if e["source"] in ("ck_dialog", "corpus"):
                     parts.append(evidence_line(e))
@@ -426,9 +466,122 @@ class Fields:
             if checks:
                 parts.append("<p>Checks on this value: %s</p>" % ", ".join(
                     dict.fromkeys(self.check_link(r, p, up) for r, p in checks)))
+        extra = self.accepted_section(key, up)
+        if extra:
+            parts.append(extra)
         if not parts:
             parts.append(para("This subrecord has no named values."))
         return section("Values", *parts)
+
+    # ---- the values a check accepts ------------------------------------------------------
+
+    def rule_row(self, key, rule, place):
+        """The path a check judges, or None when the catalog does not give it a name of its own."""
+        leaves = self.leaves(key)
+        sig = key.split(".", 1)[1]
+        names = [plain(n).replace("[]", "") for n in place["fields"]]
+        flat = {p: plain(p).replace("[]", "") for p in leaves}
+        for wanted in ([sig + "." + rule["leaf"]] if rule["leaf"] else []) + [n for n in names if n != sig]:
+            for p, f in flat.items():
+                if f == wanted or re.sub(r"\[\d+\]", "", f) == re.sub(r"\[\d+\]", "", wanted):
+                    return p
+        if rule["leaf"]:
+            for p, f in flat.items():
+                if f.split(".")[-1] == rule["leaf"]:
+                    return p
+        position = re.match(r"\[\d+\]", rule["path"] or "")
+        if position and sig + position.group(0) in leaves:
+            return sig + position.group(0)
+        return next(iter(leaves)) if len(leaves) == 1 else None
+
+    def names_for(self, key, path, rule):
+        """number (an enum's) or bit (a flag's) -> name, for the value a check judges."""
+        if rule["id"] in CHECK_NAMES:
+            word, kind = CHECK_NAMES[rule["id"]]
+            return {n: t for n, t in self.data["flags" if word == "flag" else "enums"][kind]}
+        names = {}
+        for row in self.leaves(key).get(path, []):
+            options, bits, _, _ = self.lists(key, row)
+            for n, t in (bits if rule["kind"] == "flags_known_bits" else options) or options or bits or []:
+                names.setdefault(n, t)
+        return names
+
+    def accepted_block(self, key, path, rule, place, up):
+        expr, rid = rule["expr"], rule["id"]
+        head = "<p>%s accepts: %s.</p>" % (self.check_link(rule, place, up), esc(rule["expect"].replace("it must ", "it must ")))
+        names = self.names_for(key, path, rule)
+        unknown = "name not known"
+        boolean = (any(r["t"].startswith("bool") for r in self.leaves(key).get(path, []))
+                   or rule["leaf"] in ("single_pass", "is_snow") or rid in ("C-MATO-005", "C-MATO-006"))
+        if key.endswith(".CTDA") and rid == "S-SHARED-020":
+            return ""           # the list of condition functions is linked at the value
+        if rid == "S-SHARED-021":
+            rows = ["<tr><td>%d</td><td><code>%s</code></td></tr>" % (i, esc(t)) for i, t in enumerate(OPERATORS)]
+            return (head + para("The operator is the top three bits (the byte divided by 32):") +
+                    table(["Operator number", "Meaning"], rows))
+        mask = re.fullmatch(r"v & ~(0x[0-9A-Fa-f]+) == 0(?: and .*)?", expr)
+        if rid in ("A-CPTH-001", "S-SHARED-194"):
+            if names:
+                return ""       # the value's own list names every combination the check accepts
+        if mask:
+            value = int(mask.group(1), 16)
+            bits = [b for b in range(32) if value >> b & 1]
+            if bits and all(b in names for b in bits) and path is not None:
+                return ""
+            rows = ["<tr><td>%d</td><td>0x%X</td><td>%s</td></tr>" % (b, 1 << b, esc(names.get(b, unknown)))
+                    for b in bits]
+            return head + table(["Accepted bit", "Mask", "Meaning"], rows)
+        values = None
+        m = re.match(r"v in \{([^}]*)\}", expr)
+        r = re.fullmatch(r"(?:v == -1 or )?(?:v == 0xFFFFFFFF or )?\(?(-?\d+) <= v <= (\d+)(.*?)\)?", expr)
+        if m:
+            values = [int(x.strip(), 0) for x in m.group(1).split(",")]
+        elif r:
+            lo, hi, rest = int(r.group(1)), int(r.group(2)), r.group(3)
+            step = 5 if "% 5 == 0" in rest else 1
+            values = list(range(lo, hi + 1, step))
+            if "v == -1" in expr:
+                values.insert(0, -1)
+        elif expr == "v & 3 != 3":
+            values = [0, 1, 2]
+        if values is None:
+            return ""
+        if rid == "E-WEAP-023":
+            names = {0: "no flag set", 1: names.get(0, unknown)}
+        if values and path is not None and len(names) <= INLINE_LIMIT and all(v in names for v in values):
+            return ""
+        if len(values) > 40:
+            return head
+        if boolean and values == [0, 1]:
+            names = {0: "false", 1: "true"}
+        elif rid in ("D-PACK-004", "D-PACK-005"):
+            names = {v: "Any" if v == -1 else ("the hour" if rid == "D-PACK-004" else "the minute") for v in values}
+        elif rid == "S-SHARED-054":
+            names = {1: "object format 1", 2: "object format 2"}
+        elif rid in ("S-SHARED-059", "S-SHARED-060", "S-SHARED-061", "S-SHARED-062"):
+            names = {0: "false", 1: "true"}
+        rows = ["<tr><td>%s</td><td>%s</td></tr>" % (("0x%X" % v) if v > 0xFFFF else v, esc(names.get(v, unknown)))
+                for v in values]
+        return head + table(["Accepted value", "Meaning"], rows)
+
+    def accepted_section(self, key, up):
+        blocks, seen = [], set()
+        for rule, place in sorted(self.checks.get(key, []), key=lambda x: natural(self.codes[x[0]["id"]])):
+            if rule["kind"] not in ("enum", "flags_known_bits") or key.endswith(".Record Header"):
+                continue
+            path = self.rule_row(key, rule, place)
+            block = self.accepted_block(key, path, rule, place, up)
+            if not block:
+                continue
+            body = re.sub(r"<p><a href=.*?</a> accepts", "", block, count=1)
+            if (path, body) in seen:
+                continue
+            seen.add((path, body))
+            where = ('<p>Value <a href="#%s"><code>%s</code></a>:</p>' % (anchor(path), esc(shown(path)))) if path else ""
+            blocks.append(where + block)
+        if not blocks:
+            return ""
+        return "<h3>Values the checks accept</h3>\n" + "\n".join(blocks)
 
     def ck_section(self, key):
         items, dialog = [], False
@@ -618,6 +771,8 @@ class Fields:
                             "the flags column of its forms table.")
                 else:
                     none = "No field in a database built by the released SkQE 0.98 is linked to this list."
+                if any(v == [word, kind] for v in self.data.get("value_links", {}).values()):
+                    body.append(para(NEXT_RELEASE_NAMES, "note"))
                 body.append(section("Used by", bullets(items) if items else para(none)))
                 site.page("%s/%s/index.html" % (store, slug), "%s %s" % (title, kind), "\n".join(body))
                 links.append('<li><a href="%s/index.html">%s</a> <span>%d</span></li>' % (slug, esc(kind), len(values)))

@@ -38,6 +38,11 @@ def reference_tables(path):
                 "order by k.kind_name, v.%s" % (number, table, word, word, number)):
             kinds[name].append([n, label])
         out[word] = kinds
+    # names shown for values no database column is linked to (SkQE's describe): "RT.SIG.field" -> [word, list]
+    out["value_links"] = {}
+    if db.execute("select 1 from sqlite_master where name = 'ut_value_links'").fetchone():
+        for rt, sub, field, enum_kind, flag_kind in db.execute("select * from ut_value_links"):
+            out["value_links"]["%s.%s.%s" % (rt, sub, field)] = ["enum", enum_kind] if enum_kind else ["flag", flag_kind]
     out["functions"] = [list(r) for r in db.execute(
         "select func_index, name, param1_fmt, param2_fmt from ut_ctda_functions order by func_index")]
     return out
@@ -46,7 +51,8 @@ def reference_tables(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skqe", required=True)
-    ap.add_argument("--released-db", required=True, dest="db")
+    ap.add_argument("--released-db", dest="db",
+                    help="without it, the released columns already in data/fields.json are kept")
     args = ap.parse_args()
     data = os.path.join(args.skqe, "data")
     with open(os.path.join(data, "patterns.json"), encoding="utf-8") as f:
@@ -54,14 +60,18 @@ def main():
     names, display = patterns.get("_names", {}), patterns.get("_display", {})
     multi, localized = set(patterns.get("_multi", [])), patterns.get("_lstrings", {})
 
-    db = sqlite3.connect("file:%s?mode=ro" % args.db.replace("\\", "/"), uri=True)
     columns = {}
-    for rt, path, table, column, kind, enum_kind, flag_kind, disp in db.execute(
-            "select t.record_type, c.path, c.table_name, c.column_name, t.kind, c.enum_kind, c.flag_kind, "
-            "c.disp_transform from st_columns c join st_tables t on t.table_name = c.table_name "
-            "where c.path is not null order by t.record_type, c.path, c.table_name"):
-        if (rt, path) not in columns or kind == "type":
-            columns[(rt, path)] = [table, column, enum_kind, flag_kind, disp]
+    if args.db:
+        db = sqlite3.connect("file:%s?mode=ro" % args.db.replace("\\", "/"), uri=True)
+        for rt, path, table, column, kind, enum_kind, flag_kind, disp in db.execute(
+                "select t.record_type, c.path, c.table_name, c.column_name, t.kind, c.enum_kind, c.flag_kind, "
+                "c.disp_transform from st_columns c join st_tables t on t.table_name = c.table_name "
+                "where c.path is not null order by t.record_type, c.path, c.table_name"):
+            if (rt, path) not in columns or kind == "type":
+                columns[(rt, path)] = [table, column, enum_kind, flag_kind, disp]
+    else:
+        with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
+            columns = {tuple(k.split(".", 1)): v for k, v in json.load(f)["columns"].items()}
 
     order = {}
     for r in read_csv(os.path.join(data, "field_order.csv")):
@@ -89,6 +99,7 @@ def main():
     out = {"meta": {"skqe_commit": commit},
            "subs": subs, "order": order,
            "enums": tables["enum"], "flags": tables["flag"], "functions": tables["functions"],
+           "value_links": tables["value_links"],
            "columns": {"%s.%s" % k: v for k, v in columns.items() if k[1].split(".")[0].split("[")[0] != ""}}
     with open(os.path.join(ROOT, "data", "fields.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
