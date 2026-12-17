@@ -434,23 +434,23 @@
   },
   {
    "from_ck_test": false,
-   "from_game_code": false,
+   "from_game_code": true,
    "from_index_reading": false,
    "id": "ONAM_EXTRA",
-   "reason": "the game looks the form up in vain",
-   "tier": 1,
+   "reason": "an entry for a master's temporary reference, LAND or NAVM that this file holds no record for removes it from the game; other extra entries have no effect",
+   "tier": 3,
    "type": "header",
-   "what": "ONAM lists a form that is no override in this file"
+   "what": "ONAM lists a form that is not an override in this file of a temporary reference, LAND, NAVM or dialogue"
   },
   {
    "from_ck_test": false,
-   "from_game_code": false,
+   "from_game_code": true,
    "from_index_reading": false,
    "id": "ONAM_MISSING",
-   "reason": "the game reads ONAM to find a master-group plugin overrides of temporary forms: the override is not applied",
-   "tier": 2,
+   "reason": "the game ignores the override and keeps the master's copy",
+   "tier": 3,
    "type": "header",
-   "what": "an override of a temporary reference, LAND or NAVM is not in the header ONAM"
+   "what": "an override of a master's temporary reference, LAND or NAVM in a master-flagged plugin is not in the header ONAM"
   },
   {
    "from_ck_test": false,
