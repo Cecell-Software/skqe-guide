@@ -7,3 +7,139 @@ REFR.NAME,"The base object: the record this placed reference is a copy of."
 PERK.DATA,"A PERK record has a DATA of its own and one in each of its entries. Which layout applies shows in the subrecord's size."
 CLDC,This record type is deprecated.
 HAIR,This record type is deprecated.
+NPC_,"An actor, a person or a creature, with its race, class, factions, items, spells and AI settings. A placed copy of it in the world is an ACHR record whose base object is this record."
+NPC_.AIDT,"How the actor behaves: aggression, confidence, energy level, morality, mood, assistance and the aggro radius settings."
+NPC_.ANAM,The armor record used as the actor's far away model.
+NPC_.ATKD,"The settings of one attack, such as its damage multiplier, chance, angles, stagger and attack spell."
+NPC_.ATKE,The attack event name of an attack.
+NPC_.ATKR,The race whose attack data the actor uses.
+NPC_.CNAM,The actor's class.
+NPC_.CNTO,One item in the actor's inventory and how many of it.
+NPC_.COCT,The number of inventory items listed in CNTO.
+NPC_.COED,"Extra data for an inventory item: its owner, the global variable or faction rank that goes with the owner, and its condition."
+NPC_.CRIF,The actor's crime faction.
+NPC_.CSCR,Another actor whose sounds this actor uses.
+NPC_.CSDT,The kind of actor sound that the sound entries after it are for.
+NPC_.CSDI,A sound the actor uses for the kind of sound named in CSDT.
+NPC_.CSDC,The chance that goes with the sound in CSDI.
+NPC_.DEST,"The start of the destruction data: the object's health, the number of destruction stages and whether it can be targeted in VATS."
+NPC_.DMDL,The model file used by a destruction stage.
+NPC_.DMDS,Alternate textures for a destruction stage's model: which texture set replaces the textures of which named shape.
+NPC_.DMDT,Model information for a destruction stage's model: lists of file and folder name hashes.
+NPC_.DNAM,"The actor's skill values and skill offsets, health, magicka, stamina, far away model distance and geared up weapons."
+NPC_.DOFT,The outfit the actor wears by default.
+NPC_.DPLT,A form list of AI packages that serves as the actor's default package list.
+NPC_.DSTD,"One destruction stage: the health percentage it belongs to, its flags, damage per second, explosion and debris."
+NPC_.DSTF,Marks the end of one destruction stage.
+NPC_.ECOR,A form list of AI packages that override the actor's packages in combat.
+NPC_.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+NPC_.FTST,The texture set for the actor's head.
+NPC_.FULL,The actor's name as text.
+NPC_.GNAM,The form list used as the actor's gift filter.
+NPC_.GWOR,A form list of AI packages that override the actor's packages for guard warnings.
+NPC_.HCLF,The actor's hair color.
+NPC_.INAM,The leveled item list used as the actor's death item.
+NPC_.KSIZ,The number of keywords listed in KWDA.
+NPC_.KWDA,The keywords on the actor. Scripts and conditions can test for them.
+NPC_.NAM6,The actor's height.
+NPC_.NAM7,The actor's weight.
+NPC_.NAM8,The actor's sound level.
+NPC_.NAM9,"The face morph values that shape the nose, jaw, cheeks, eyes, brows, lips and chin."
+NPC_.NAMA,"Which nose, brow, eyes and mouth the face uses, each given as a number."
+NPC_.OBND,The object's bounds: two opposite corners of a box around it.
+NPC_.OCOR,A form list of AI packages that override the actor's packages when it observes a dead body.
+NPC_.PKID,An AI package the actor has.
+NPC_.PNAM,A head part of the actor.
+NPC_.PRKR,A perk the actor has and its rank.
+NPC_.PRKZ,The number of perks listed in PRKR.
+NPC_.QNAM,"The texture lighting color: red, green and blue."
+NPC_.RNAM,The actor's race.
+NPC_.SHRT,The actor's short name as text.
+NPC_.SNAM,A faction the actor belongs to and its rank in that faction.
+NPC_.SOFT,The outfit the actor wears to sleep.
+NPC_.SPCT,The number of entries listed in SPLO.
+NPC_.SPLO,"A spell, shout or leveled spell list that the actor has."
+NPC_.SPOR,A form list of AI packages that override the actor's packages when it is a spectator.
+NPC_.TIAS,The preset number of a face tint layer.
+NPC_.TINC,The color of a face tint layer.
+NPC_.TINI,The index that says which face tint layer the entry is for.
+NPC_.TINV,The interpolation value of a face tint layer.
+NPC_.TPLT,The template: an actor or leveled actor list that this actor can take data from.
+NPC_.VMAD,"The Papyrus scripts attached to this record, with the values set for their properties."
+NPC_.VTCK,The actor's voice type.
+NPC_.WNAM,The armor record used as the actor's skin.
+NPC_.ZNAM,The actor's combat style.
+WEAP.BAMT,The alternate material used when blocking with this weapon.
+WEAP.BIDS,The impact data set used when this weapon blocks or bashes.
+WEAP.CNAM,The weapon record used as this weapon's template.
+WEAP.CRDT,"The critical hit settings: critical damage, a multiplier, flags and the spell used as the critical effect."
+WEAP.DATA,"The weapon's value, weight and damage."
+WEAP.DESC,The weapon's description text.
+WEAP.DEST,"The start of the destruction data: the object's health, the number of destruction stages and whether it can be targeted in VATS."
+WEAP.DMDL,The model file used by a destruction stage.
+WEAP.DMDS,Alternate textures for a destruction stage's model: which texture set replaces the textures of which named shape.
+WEAP.DMDT,Model information for a destruction stage's model: lists of file and folder name hashes.
+WEAP.DSTD,"One destruction stage: the health percentage it belongs to, its flags, damage per second, explosion and debris."
+WEAP.DSTF,Marks the end of one destruction stage.
+WEAP.EAMT,The charge capacity for the weapon's enchantment.
+WEAP.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+WEAP.EITM,The enchantment on the weapon.
+WEAP.ETYP,The equip slot type of the weapon.
+WEAP.ICON,The path of the weapon's icon image.
+WEAP.INAM,The impact data set used when the weapon hits.
+WEAP.KSIZ,The number of keywords listed in KWDA.
+WEAP.KWDA,"The keywords on the weapon. Scripts, perks and conditions can test for them."
+WEAP.MICO,The path of the weapon's message icon image.
+WEAP.MODL,The file path of the weapon's model.
+WEAP.MODS,Alternate textures for the weapon's model: which texture set replaces the textures of which named shape.
+WEAP.MODT,Model information for the model in MODL: lists of file and folder name hashes.
+WEAP.NAM8,The sound for unequipping the weapon.
+WEAP.NAM9,The sound for equipping the weapon.
+WEAP.OBND,The object's bounds: two opposite corners of a box around it.
+WEAP.SNAM,The sound of the weapon's attack.
+WEAP.TNAM,The sound for a failed attack.
+WEAP.UNAM,The weapon's idle sound.
+WEAP.VMAD,"The Papyrus scripts attached to this record, with the values set for their properties."
+WEAP.VNAM,The detection sound level of the weapon.
+WEAP.WNAM,The model object used for the weapon in first person view.
+WEAP.XNAM,The 2D sound of the weapon's attack.
+WEAP.YNAM,The sound for picking the weapon up.
+WEAP.ZNAM,The sound for putting the weapon down.
+ARMO,A piece of armor or clothing; an actor's skin is also an ARMO record. A placed copy of it in the world is a REFR record whose base object is this record.
+ARMO.BAMT,The alternate material used when blocking with this armor.
+ARMO.BIDS,The impact data set used when this armor bashes.
+ARMO.BMCT,The ragdoll constraint template of the armor.
+ARMO.BOD2,Which body slots the armor uses and its armor type.
+ARMO.BODT,A body template that has general flags besides the body slots and the armor type.
+ARMO.DATA,The armor's value and weight.
+ARMO.DESC,The armor's description text.
+ARMO.DEST,"The start of the destruction data: the object's health, the number of destruction stages and whether it can be targeted in VATS."
+ARMO.DMDL,The model file used by a destruction stage.
+ARMO.DMDS,Alternate textures for a destruction stage's model: which texture set replaces the textures of which named shape.
+ARMO.DMDT,Model information for a destruction stage's model: lists of file and folder name hashes.
+ARMO.DNAM,The armor rating and a condition level.
+ARMO.DSTD,"One destruction stage: the health percentage it belongs to, its flags, damage per second, explosion and debris."
+ARMO.DSTF,Marks the end of one destruction stage.
+ARMO.EDID,The editor ID: the name that identifies the record in the Creation Kit.
+ARMO.EITM,The enchantment on the armor.
+ARMO.ETYP,The equip slot type of the armor.
+ARMO.FULL,The armor's name as text.
+ARMO.ICON,The path of the male icon image.
+ARMO.ICO2,The path of the female icon image.
+ARMO.MICO,The path of the male message icon image.
+ARMO.MIC2,The path of the female message icon image.
+ARMO.KSIZ,The number of keywords listed in KWDA.
+ARMO.KWDA,"The keywords on the armor. Scripts, perks and conditions can test for them."
+ARMO.MOD2,The file path of the male world model.
+ARMO.MO2T,Model information for the model in MOD2: lists of file and folder name hashes.
+ARMO.MO2S,Alternate textures for the model in MOD2: which texture set replaces the textures of which named shape.
+ARMO.MOD4,The file path of the female world model.
+ARMO.MO4T,Model information for the model in MOD4: lists of file and folder name hashes.
+ARMO.MO4S,Alternate textures for the model in MOD4: which texture set replaces the textures of which named shape.
+ARMO.MODL,An armor addon (ARMA) used by this armor. The addons hold the models shown when the armor is worn.
+ARMO.OBND,The object's bounds: two opposite corners of a box around it.
+ARMO.RNAM,The race of the armor.
+ARMO.TNAM,The armor record used as this armor's template.
+ARMO.VMAD,"The Papyrus scripts attached to this record, with the values set for their properties."
+ARMO.YNAM,The sound for picking the armor up.
+ARMO.ZNAM,The sound for putting the armor down.
