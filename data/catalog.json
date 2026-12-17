@@ -555,7 +555,7 @@
  ],
  "meta": {
   "released_db_schema": 19,
-  "skqe_commit": "935cfae"
+  "skqe_commit": "38c3536"
  },
  "persistence": {
   "P-001": {
@@ -60339,7 +60339,7 @@
        "type": "INTEGER"
       }
      },
-     "display": "Attack Fail Sound",
+     "display": "Attack Loop Sound",
      "fields": [
       "NAM7"
      ],
