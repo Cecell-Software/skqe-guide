@@ -4,6 +4,8 @@ usage: python tools/check_public.py [--site site]
 Scans the built site and the committed inputs (data/, content/, tools/, README).
 """
 import argparse
+import csv
+import json
 import os
 import re
 import sys
@@ -70,6 +72,14 @@ def main():
         for found in plugin.findall(text):
             if found.lower().strip("'()[]") not in PLUGINS_ALLOWED:
                 bad.append((name, "plugin name", found))
+    # the public evidence file names fields only by their plain paths, never in an analyst's words
+    with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
+        subs = json.load(f)["subs"]
+    with open(os.path.join(ROOT, "data", "field_evidence_public.csv"), encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            rows = subs.get(r["record_type"] + "." + r["sig"], {}).get("rows", [])
+            if r["path"] and not any(r["path"] in (x["p"], x["r"]) for x in rows):
+                bad.append(("data/field_evidence_public.csv", "path is not a plain field path", r["path"]))
     for item in bad[:40]:
         print("%s: %s: %s" % item)
     print("check_public: %d file(s) scanned, %d problem(s)" % (len(todo), len(bad)))

@@ -46,6 +46,11 @@ def value_tables(text):
     return out
 
 
+def widths(pairs):
+    """A flag list as a field of 8, 16 or 32 bits shows it: the bits it has room for."""
+    return [tuple(p for p in pairs if p[0] < width) for width in (8, 16, 32, 64)]
+
+
 def catalog_lists(node, ids, lists):
     """Every name ("id") and every inline value or bit list of a pattern."""
     if isinstance(node, list):
@@ -136,7 +141,10 @@ def main():
                 bad.append((key, "inline %s list differs: %s" % (word, pairs[:3])))
         for word, pairs in shown:
             count["tables"] += 1
-            if (word, pairs) not in lists and pairs not in [v for (w, _), v in kinds.items() if w == word]:
+            full = [v for (w, _), v in kinds.items() if w == word]
+            if word == "flag":
+                full = [cut for v in full for cut in widths(v)]
+            if (word, pairs) not in lists and pairs not in full:
                 bad.append((key, "%s table that no source has: %s" % (word, pairs[:3])))
 
     for (word, name), pairs in kinds.items():
@@ -174,7 +182,9 @@ def main():
             if len(pairs) > INLINE_LIMIT:
                 ok = "%ss/%s/" % (word, kind) in part
             else:
-                ok = not pairs or (word, pairs) in value_tables(part)
+                allowed = widths(pairs) if word == "flag" else [pairs]
+                tables = value_tables(part)
+                ok = not pairs or any((word, x) in tables for x in allowed if x)
             if not ok:
                 bad.append((key, "%s does not show list %s" % (path, kind)))
 

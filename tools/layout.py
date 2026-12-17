@@ -136,14 +136,19 @@ def condition(what, text):
 
 
 class Walker:
-    def __init__(self, sig, names):
+    def __init__(self, sig, names, report=False):
         self.rows = []
         self.sig = sig
         self.names = names
+        self.report = report    # also note each row's path as the internal reports write it
+        self.variables = {}     # name a pattern gives a value -> the field that holds it
+        self.lists = {}         # report path of a list -> the list's paths
 
     def add(self, off, size, kind, path, ctx, label="", **extra):
         row = {"o": off, "s": size, "t": kind, "p": path, "l": label, "c": list(ctx["cond"]), "r": ctx["repeat"]}
         row.update({k: v for k, v in extra.items() if v})
+        if self.report:
+            row["rp"] = ctx["rp"]
         self.rows.append(row)
 
     def walk(self, node, off, path, ctx, label=""):
@@ -159,6 +164,8 @@ class Walker:
             return
         t = node["t"]
         label = node.get("id") or label
+        if "as" in node:
+            self.variables[node["as"]] = path
         if t in ("color_rgb", "color_rgba"):
             self.walk(t, off, path, ctx, label)
             return
@@ -194,6 +201,15 @@ class Walker:
             enum = sorted(([int(k), v] for k, v in node.get("enum", {}).items()), key=lambda x: x[0])
             self.add(off, size_of(node), t, path, ctx, label, e=enum, d=node.get("disp", ""))
 
+    def field_of(self, name):
+        """The field a pattern's variable stands for, with the variable's name where the path does not say it."""
+        if name.startswith("_popcount_"):
+            return "the number of bits set in " + self.field_of(name[10:])
+        field = self.variables.get(name, name)
+        if field != name and not field.endswith("." + name):
+            field = "%s (%s)" % (field, name)
+        return field
+
     def child(self, path, name, index):
         if name:
             return path + "." + name
@@ -207,7 +223,16 @@ class Walker:
         passthrough = not labeled and unwrap and len(results) == 1
         tuple_names = self.names.get(path[len(self.sig):].replace("[n]", "[]"), [])
         index = 0
-        for item in items:
+        outer = ctx
+        for position, item in enumerate(items):
+            own = ident(item)
+            container = isinstance(item, dict) and item.get("t") in ("seq", "repeat", "opt", "union", "window",
+                                                                     "packed")
+            if not (container and not own):
+                part = own or "[%d]" % position
+                ctx = dict(outer, rp=outer["rp"] + ("." if outer["rp"] else "") + part)
+            else:
+                ctx = outer
             if isinstance(item, dict) and item.get("t") == "skip":
                 self.walk(item, off, path, ctx)
             elif spliced(item):
@@ -229,6 +254,7 @@ class Walker:
 
     def repeat(self, node, off, path, ctx, label):
         n = node.get("n")
+        first = off
         if "n_pfx" in node:
             width = WIDTH[node["n_pfx"]]
             self.add(off, width, node["n_pfx"], "", ctx, "number of entries that follow")
@@ -236,18 +262,28 @@ class Walker:
         elif isinstance(n, int):
             how = "%d entries" % n
         elif n:
-            how = "as many as %s says" % n.lstrip("$")
+            how = "as many as %s says" % self.field_of(n.lstrip("$"))
         else:
             how = "entries to the end of the subrecord"
-        inner = dict(ctx, repeat=path + "[n]", cond=ctx["cond"])
+        if "n_pfx" in node and first is not None:
+            first += WIDTH[node["n_pfx"]]
+        rp = ctx["rp"] + "[]"
+        self.lists.setdefault(rp.replace(".[", "["), set()).add(path + "[n]")
+        inner = dict(ctx, repeat=path + "[n]", cond=ctx["cond"], rp=rp)
         start = len(self.rows)
         self.walk(node["do"], 0, path + "[n]", inner, label)
         for row in self.rows[start:]:
             row.setdefault("n", how)
+            if first:
+                row.setdefault("a", first)
 
     def union(self, node, off, path, ctx, label):
         on = node["on"]
         what = selector(on)
+        if on[:1] == "$" and on[1:] in self.variables:
+            what = self.field_of(on[1:])
+        elif on.startswith("$_popcount_"):
+            what = self.field_of(on[1:])
         if "mask" in node:
             what = "%s with only the bits 0x%X kept" % (what, node["mask"])
         groups = []
@@ -280,23 +316,26 @@ class Walker:
                  label or "bit fields in one integer")
         used = 0
         for member in node["do"]:
+            inside = dict(ctx, rp=ctx["rp"] + ("." if ctx["rp"] else "") + member["id"])
+            if "as" in member:
+                self.variables[member["as"]] = path + "." + member["id"]
             lo, _, hi = str(member["bits"]).partition("-")
             used |= ((1 << (int(hi or lo) + 1)) - 1) & ~((1 << int(lo)) - 1)
             bits = str(member["bits"])
             self.add(off, width, "%s, bit%s %s" % (member.get("t", "uint"), "s" if "-" in bits else "", bits),
-                     path + "." + member["id"], ctx, member["id"], d=member.get("disp", ""))
+                     path + "." + member["id"], inside, member["id"], d=member.get("disp", ""))
         if used != (1 << (8 * width)) - 1:
             self.add(off, width, "uint%d, bits no name covers" % (8 * width), path + "._unnamed_bits", ctx,
                      "bits not named")
 
 
-def layout(pattern, sig, names):
-    walker = Walker(sig, names)
-    ctx = {"cond": [], "repeat": ""}
+def layout(pattern, sig, names, report=False):
+    walker = Walker(sig, names, report)
+    ctx = {"cond": [], "repeat": "", "rp": ""}
     if isinstance(pattern, str) and pattern[:1] in "[{\"":
         import json
         pattern = json.loads(pattern)
     walker.walk(pattern, 0, sig, ctx)
     if not walker.rows:
         walker.add(0, 0, "empty_marker", sig, ctx)
-    return walker.rows
+    return (walker.rows, walker.lists) if report else walker.rows

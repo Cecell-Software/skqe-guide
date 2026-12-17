@@ -38,7 +38,12 @@ WHAT = [re.compile(x, re.S) for x in (
     r"The 24 bytes in front of every record: .*",
     r"It holds references to other records \(FormIDs\) in: [^<]*\.",
     r"\d+ checks? of SkQE constrains? it; see Checks on this field\.", r"Purpose not yet described\.",
-    r"<code>[^<]*</code>: <a [^>]*>[A-Z]+-\d+</a> expects a record of type [A-Z0-9_, ]+( and \d+ more)?\.")]
+    r"<code>[^<]*</code>: <a [^>]*>[A-Z]+-\d+</a> expects a record of type [A-Z0-9_, ]+( and \d+ more)?(, (when|only) [^<]*)?\.")]
+def what_of(text):
+    m = re.search(r"<section><h2>What it does</h2>(.*?)</section>", text, re.S)
+    return m.group(1) if m else ""
+
+
 CONDITIONAL = "In some records, depending on other values or settings: "
 
 
@@ -46,6 +51,11 @@ def check_fields_pages(site, catalog, code_of, page, fail):
     """No claim on a field page beyond the field evidence rows and the checks that name the field."""
     with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
         subs = json.load(f)["subs"]
+    places = {k: {x for r in s["rows"] for x in (r["p"], r["r"]) if x} | {""} for k, s in subs.items()}
+    for r in read("field_evidence_public.csv"):
+        key = r["record_type"] + "." + r["sig"]
+        if r["path"] not in places.get(key, ()):
+            fail("evidence row names no field of the guide: %s %s" % (key, r["path"]), "data")
     evidence = collections.defaultdict(set)
     for r in read("field_evidence_public.csv"):
         text = r["sentence"]
@@ -85,6 +95,29 @@ def check_fields_pages(site, catalog, code_of, page, fail):
             fail("described field marked as not described", rel)
         allowed = evidence.get((rt, sig), set())
         sentences = {s for _, _, s in allowed}
+        unescaped = html.unescape(text)
+        if allowed and "Nothing has been recorded about" in text:
+            fail("says nothing is recorded although evidence rows exist", rel)
+        for _, _, sentence in allowed:
+            if sentence not in unescaped:
+                fail("evidence row not shown: " + sentence[:80], rel)
+        # a result for one reading of a value must not stand unmarked beside the opposite one
+        said_by_path = collections.defaultdict(list)
+        for path, item in re.findall(r'<li data-path="([^"]*)">(.*?)</li>', text, re.S):
+            said_by_path[path].append(html.unescape(item.split("</code>", 1)[-1]))
+        for path, said in said_by_path.items():
+            if (any(": The Creation Kit 1.7.99 loads this field as written" in x for x in said)
+                    and any(x.startswith((": When the Creation Kit", ": In some records")) for x in said)):
+                fail("contradicting statements for one field: " + path, rel)
+        if "depends on other fields of the record" in text:
+            fail("dependency that the reports do not state", rel)
+        if sig == "EDID" and "Inferred from tests of similar fields" in text:
+            fail("inferred editor ID statement", rel)
+        for path, line in re.findall(r"<li><code>([^<]*)</code>: (<a [^>]*>[A-Z]+-\d+</a> expects .*?)</li>", what_of(text),
+                                     re.S):
+            types = {r["t"] for r in subs[key]["rows"] if r["p"] == html.unescape(path)}
+            if types - {"formid"} and not re.search(r", (when|only) ", line):
+                fail("reference rule without its condition: " + path, rel)
         for item in items(part("What the Creation Kit does")):
             said = item.split("</code>: ", 1)[-1]
             if said not in sentences:
