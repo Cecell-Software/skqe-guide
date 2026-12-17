@@ -29,7 +29,8 @@ def read(name):
 
 
 def items(text):
-    return [html.unescape(x) for x in re.findall(r"<li>(.*?)</li>", text, re.S)]
+    # links inside a statement ("see the count checks") are not part of its words
+    return [html.unescape(re.sub(r"</?a\b[^>]*>", "", x)) for x in re.findall(r"<li>(.*?)</li>", text, re.S)]
 
 
 # the only sentences "What it does" may hold: facts, never a purpose of its own wording

@@ -134,6 +134,7 @@ class Site:
 
     def page(self, rel, title, body, scripts=(), description=""):
         up = "../" * rel.count("/")
+        body = link_references(body, up)
         canonical = SITE_URL + rel.replace("index.html", "")
         tags = "".join('<script src="%sassets/%s" defer></script>' % (up, s) for s in ("search.js",) + tuple(scripts))
         meta = '<meta name="description" content="%s">' % esc(description) if description else ""
@@ -192,8 +193,25 @@ def table(headers, rows, cls=""):
             % (' class="%s"' % cls if cls else "", head, "\n".join(rows)))
 
 
+# Headings that other text points at ("see ..."), so they can be linked.
+ANCHORS = {"Where it looks": ' id="where-it-looks"'}
+
+
 def section(title, *parts):
-    return "<section><h2>%s</h2>\n%s\n</section>" % (title, "\n".join(p for p in parts if p))
+    return "<section><h2%s>%s</h2>\n%s\n</section>" % (ANCHORS.get(title, ""), title, "\n".join(p for p in parts if p))
+
+
+def link_references(body, up):
+    """Text that says "see <somewhere>" becomes a link to it."""
+    trunc = '<a href="%sfamilies/TRUNC/index.html">' % up
+    for words, html_ in (
+            ("See each field&#x27;s page.", 'See <a href="#where-it-looks">each field&#x27;s page</a>.'),
+            ("See each field's page.", 'See <a href="#where-it-looks">each field\'s page</a>.'),
+            ("See the page of each field.", 'See <a href="#where-it-looks">the page of each field</a>.'),
+            ("see the count checks", "see " + trunc + "the count checks</a>"),
+            ("see the check of that field", "see " + trunc + "the check of that field</a>")):
+        body = body.replace(words, html_)
+    return body
 
 
 def para(text, cls=""):
