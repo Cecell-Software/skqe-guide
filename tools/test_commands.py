@@ -62,8 +62,8 @@ def main():
     print("SQL: %d distinct queries run on the released layout, compiled on the newer one" % len(queries))
     shapes = {}
     for sql in queries:
-        where = sql.split("WHERE ", 1)[1]
-        kind = ("forms-flags" if "FROM forms f" in sql else "type-exists" if "EXISTS" in where else
+        where = sql.split("WHERE ", 1)[1] if "WHERE " in sql else ""
+        kind = ("field-columns" if not where else "forms-flags" if "FROM forms f" in sql else "type-exists" if "EXISTS" in where else
                 "names" if re.search(r"IN \('", where) else "bits" if " & " in where else
                 "listing" if where.endswith("IS NOT NULL;") else "compare")
         shapes.setdefault(kind, []).append(sql)
@@ -90,7 +90,7 @@ def main():
     # export on Skyrim.esm with the released skqe: which paths give a value there
     plugin = os.path.join(a.data, "Skyrim.esm")
     csv.field_size_limit(1 << 30)
-    by_layout, by_value, raw, unknown = 0, 0, [], []
+    by_layout, by_value, raw, unknown, empty = 0, 0, [], [], []
     for rt, fields in sorted(exports.items()):
         names = sorted(fields)
         out, _ = run([a.skqe, "export", plugin, "--type", rt, "--fields", ",".join(names), "--csv"])
@@ -99,6 +99,18 @@ def main():
             seen.update(k for k in names if row.get(k))
             if len(seen) == len(names):
                 break
+        # a value of a subrecord that other masters hold, or that stays empty although its subrecord is there
+        missing = [k for k in names if k not in seen]
+        for other in ("Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm"):
+            if not missing:
+                break
+            more, _ = run([a.skqe, "export", os.path.join(a.data, other), "--type", rt, "--fields",
+                           ",".join(missing), "--csv"])
+            for row in csv.DictReader(io.StringIO(more)):
+                seen.update(k for k in missing if row.get(k))
+            missing = [k for k in missing if k not in seen]
+        empty += ["%s %s" % (rt, k) for k in missing
+                  if re.match(r"[^.\[]{4}[.\[]", k) and k[:4] in seen]
         known = {p.replace("[]", "") for p in paths[rt]}
         for f in names:
             if any(p == f or p.startswith(f + ".") or p.startswith(f + "[") for p in known) or \
@@ -111,6 +123,8 @@ def main():
             else:
                 unknown.append("%s %s" % (rt, f))
     failures += ["unverified field path: " + x for x in unknown]
+    print("values never filled by the released skqe on the 5 masters although their subrecord is there: %d: %s"
+          % (len(empty), ", ".join(empty)))
     print("field paths: %d checked: %d in the released layout or catalog, %d more returned values on Skyrim.esm, "
           "%d unverified" % (sum(map(len, exports.values())), by_layout, by_value, len(unknown)))
     print("  unverified: %s" % ", ".join(unknown))

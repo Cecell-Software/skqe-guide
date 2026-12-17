@@ -1,6 +1,7 @@
 # skqe-guide
 
-The SkQE error guide: one page per check code of [SkQE](https://github.com/cecell/skyrim-query-engine), published at
+The SkQE error guide: one page per check code of [SkQE](https://github.com/cecell/skyrim-query-engine) and one per
+record type and subrecord of its field catalog, published at
 <https://cecell-software.github.io/skqe-guide/>.
 
 ## Build
@@ -23,15 +24,21 @@ The output is deterministic. GitHub Actions (`.github/workflows/pages.yml`) buil
 | `data/evidence_public.csv` | what the Creation Kit and the game were found to do, as plain sentences |
 | `data/field_notes.csv` | the value a rule judges, where SkQE's rule does not name it, and when it applies |
 | `data/sql_candidates.csv` | queries measured to differ from the check; their pages say they list candidates |
+| `data/fields.json` | the field catalog: layout rows, value and flag lists, condition functions |
+| `data/field_evidence_public.csv` | what the Creation Kit was found to do with single values, as plain sentences |
+| `data/export_empty.csv` | export columns that stayed empty on the base masters (from `test_commands.py`) |
 | `data/check_codes.csv` | the code registry: append-only, a number is never reused |
 | `content/` | hand-written pages and the style and scripts |
 | `tools/` | generator and checks |
 
-`/fields/<record type>/<subrecord>/` is reserved for field pages, which are not built yet.
+Field pages are `/fields/<record type>/<subrecord>/`; the lists they link are `/enums/`, `/flags/` and `/functions/`.
 
 ## Updating from a new SkQE
 
     python tools/extract.py --skqe <skqe checkout> --tiers <check_tiers.csv> --skqe-w <skqe-w> --released-db <db>
+
+    python tools/extract_fields.py --skqe <skqe checkout> --released-db <db>
+    python tools/check_fields.py --skqe <skqe checkout> --released-db <db>   # after the build
 
 `<db>` is a small database built with the released `skqe build-db`, so the SQL on the pages names only columns a
 reader has. Then run `tools/test_commands.py` (it needs a game installation and runs every command and query shape

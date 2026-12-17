@@ -48,3 +48,10 @@ table.kv td{overflow-wrap:anywhere}
 th,td{padding:.25rem .35rem}
 }
 .effect.none,.effect.expected{border-style:dashed}
+ul.types.wide{columns:16rem}
+table.kv td{min-width:6rem}
+ul.leaves,ul.evidence{padding-left:1.2rem}
+.todo{color:var(--muted);font-style:italic}
+table.layout td:nth-child(5){min-width:10rem}
+h3[id],li[id]{scroll-margin-top:1rem}
+h3 code{overflow-wrap:anywhere}

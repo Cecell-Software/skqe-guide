@@ -56,6 +56,7 @@ GRAMMAR = re.compile(r"^it must (the number of .*?) is ")
 # export names the released skqe does not fill: (record type, field) -> what to export instead (None: nothing)
 EXPORT_AS = {("PACK", "PTDA.value"): "PTDA"}
 NOT_EXPORTED = {("REGN", "RDOT")}
+FIELD_KEYS = set()       # "TYPE.SIG" of every subrecord that has a field page
 esc = lambda s: html.escape(s, quote=True)
 
 
@@ -129,7 +130,7 @@ class Site:
             raise SystemExit("two pages for " + rel)
         self.written.add(rel)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+            f.write(text.encode("ascii", "xmlcharrefreplace").decode("ascii"))
 
     def page(self, rel, title, body, scripts=(), description=""):
         up = "../" * rel.count("/")
@@ -146,10 +147,11 @@ class Site:
             'placeholder="Code or field, e.g. ENUM-0001" aria-label="Search codes"><button>Go</button></form>\n'
             '<ul id="hits" hidden></ul></header>\n<main>\n%s\n</main>\n'
             '<footer><p><a href="%sindex.html">All families</a> | <a href="%stypes/index.html">Record types</a> | '
+            '<a href="%sfields/index.html">Fields</a> | '
             '<a href="%sabout/index.html">About and licences</a></p>\n'
             '<p>Generated from SkQE source %s. Text: CC BY-SA 4.0; names taken from the catalog keep their '
             'own terms.</p></footer>\n%s\n</body>\n</html>\n')
-            % (esc(title), meta, esc(canonical), up, up, up, body, up, up, up, self.meta["skqe_commit"], tags))
+            % (esc(title), meta, esc(canonical), up, up, up, body, up, up, up, up, self.meta["skqe_commit"], tags))
 
     def redirect(self, rel, target, label):
         self.write(rel, (
@@ -389,8 +391,10 @@ def shown_field(rule, place):
     return place.get("name") or ", ".join(place["fields"])
 
 
-def where_section(rule, place):
+def where_section(rule, place, up):
     rt, sig = place["key"].split(".", 1)
+    import fieldpages
+    link = up + fieldpages.field_url(rt, sig)
     rows = [("Record type", rt),
             ("Subrecord", sig + (" (%s)" % place["display"] if place.get("display") else ""))]
     rows.append(("Field", shown_field(rule, place)))
@@ -405,6 +409,8 @@ def where_section(rule, place):
         rows.append(("Also reads", ", ".join(sorted(set(place["refs"].values())))))
     return section("Where it looks",
                    table(["", ""], ["<tr><th>%s</th><td>%s</td></tr>" % (esc(a), esc(b)) for a, b in rows], "kv"),
+                   '<p><a href="%s">The field page of %s %s</a></p>' % (link, rt, esc(fieldpages.shown(sig)))
+                   if place["key"] in FIELD_KEYS else "",
                    "" if rule.get("judged_count") else values_table(place))
 
 
@@ -485,6 +491,8 @@ def build(out):
         notes = list(csv.DictReader(f))
     with open(os.path.join(ROOT, "data", "sql_candidates.csv"), encoding="utf-8", newline="") as f:
         differ = {(r["rule_id"], r["key"]) for r in csv.DictReader(f)}
+    with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
+        FIELD_KEYS.update(json.load(f)["subs"])
     rules = catalog["rules"]
     for r in rules:
         r["expect"] = GRAMMAR.sub(r"\1 must be ", r["expect"])
@@ -549,7 +557,7 @@ def build(out):
                 '<p class="lead">%s</p>' % esc(lead),
                 '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
                 % (badge(rule["tier"], rule["settled"]), effect_tag(effect), esc(rule["id"])),
-                what_section(rule, place, persistence), where_section(rule, place), see_data(rule, place),
+                what_section(rule, place, persistence), where_section(rule, place, up), see_data(rule, place),
                 dangers_section(effect, dangers, effects_text, possible, rule["tier"], rule["settled"],
                                 not_master_note(persistence.get(rule["id"]))),
                 known_section(known), related_block(rule, place, code, up, hub), report(code, up)]
@@ -574,7 +582,10 @@ def build(out):
             if target and target.group(1) in code_of:
                 c = code_of[target.group(1)]
                 body.append('<p>See <a href="../%s/index.html">%s</a>.</p>' % (c, c))
-            body.append(section("Field", para(", ".join(p["key"] for p in rule["places"]))))
+            import fieldpages
+            body.append(section("Field", "<p>%s</p>" % ", ".join(
+                '<a href="../../%s">%s</a>' % (fieldpages.field_url(*p["key"].split(".", 1)), esc(p["key"]))
+                if p["key"] in FIELD_KEYS else esc(p["key"]) for p in rule["places"])))
             body.append(report(code, "../../"))
             site.page("codes/%s/index.html" % code, code, "\n".join(body))
             text = "%s: not checked" % ", ".join(types_here[:4])
@@ -636,6 +647,9 @@ def build(out):
         index.append([code, url, rule["id"], rule["tier"], text + " " + " ".join(p["key"] for p in places)])
 
     build_checks(site, catalog, codes, code_of, by_old, listing, index, effects, counts, evidence)
+
+    import fieldpages
+    counts.update(fieldpages.build(site, catalog, code_of, set(types)))
 
     # ---- redirects for the old ids
     for old, code in sorted(code_of.items()):

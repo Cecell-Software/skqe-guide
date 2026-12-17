@@ -4,18 +4,26 @@
   var input = document.getElementById("q");
   var hits = document.getElementById("hits");
   var root = document.body.getAttribute("data-root") || "";
-  var loading = false, waiting = [];
+  var loading = {}, waiting = {};
 
-  // the index is one script file, fetched on first use (works from a server and from a folder)
-  function withIndex(then) {
-    if (window.SKQE_INDEX) { then(window.SKQE_INDEX); return; }
-    waiting.push(then);
-    if (loading) { return; }
-    loading = true;
+  // the index is in two script files, fetched on first use (works from a server and from a folder):
+  // the codes, and the field pages, lists and functions (not needed for a code such as ENUM-0001)
+  function withFile(name, variable, then) {
+    if (window[variable]) { then(window[variable]); return; }
+    (waiting[variable] = waiting[variable] || []).push(then);
+    if (loading[variable]) { return; }
+    loading[variable] = true;
     var s = document.createElement("script");
-    s.src = root + "assets/search-index.js";
-    s.onload = function () { waiting.splice(0).forEach(function (f) { f(window.SKQE_INDEX); }); };
+    s.src = root + "assets/" + name;
+    s.onload = function () { waiting[variable].splice(0).forEach(function (f) { f(window[variable]); }); };
     document.head.appendChild(s);
+  }
+
+  function withIndex(then) {
+    withFile("search-index.js", "SKQE_INDEX", function (codes) {
+      if (/^[a-z]+-[0-9]/i.test(input.value.trim())) { then(codes); return; }
+      withFile("search-fields.js", "SKQE_FIELDS", function (fields) { then(codes.concat(fields)); });
+    });
   }
 
   function find(index, text) {
@@ -46,7 +54,7 @@
       });
       if (input.value.trim() && (found.length > 40 || !found.length)) {
         var more = document.createElement("li"), span = document.createElement("span");
-        span.textContent = found.length ? (found.length - 40) + " more; type more to narrow" : "No code matches";
+        span.textContent = found.length ? (found.length - 40) + " more; type more to narrow" : "Nothing matches";
         more.appendChild(span);
         hits.appendChild(more);
       }

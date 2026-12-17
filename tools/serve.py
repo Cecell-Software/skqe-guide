@@ -11,6 +11,8 @@ PREFIX = "/skqe-guide/"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"   # one connection for many requests: thousands of pages do not use up ports
+
     def translate_path(self, path):
         if not path.startswith(PREFIX):
             return os.path.join(self.directory, "no-such-page")

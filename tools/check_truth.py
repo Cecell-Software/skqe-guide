@@ -32,6 +32,77 @@ def items(text):
     return [html.unescape(x) for x in re.findall(r"<li>(.*?)</li>", text, re.S)]
 
 
+# the only sentences "What it does" may hold: facts, never a purpose of its own wording
+WHAT = [re.compile(x, re.S) for x in (
+    r"SkQE's catalog names this subrecord \"[^\"]*\"\.", r"SkQE's catalog has no name for this subrecord\.",
+    r"The 24 bytes in front of every record: .*",
+    r"It holds references to other records \(FormIDs\) in: [^<]*\.",
+    r"\d+ checks? of SkQE constrains? it; see Checks on this field\.", r"Purpose not yet described\.",
+    r"<code>[^<]*</code>: <a [^>]*>[A-Z]+-\d+</a> expects a record of type [A-Z0-9_, ]+( and \d+ more)?\.")]
+CONDITIONAL = "In some records, depending on other values or settings: "
+
+
+def check_fields_pages(site, catalog, code_of, page, fail):
+    """No claim on a field page beyond the field evidence rows and the checks that name the field."""
+    with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
+        subs = json.load(f)["subs"]
+    evidence = collections.defaultdict(set)
+    for r in read("field_evidence_public.csv"):
+        text = r["sentence"]
+        if r["conditional"] == "yes" and r["source"] != "ck_load_neutral":
+            text = CONDITIONAL + text
+        evidence[(r["record_type"], r["sig"])].add((r["path"], r["source"], text))
+    named = collections.defaultdict(set)
+    for rule in catalog["rules"]:
+        if rule["status"] == "off":
+            continue
+        for p in rule["places"]:
+            named[p["key"]].add(code_of[rule["id"]])
+            for name in p.get("refs", {}).values():
+                named[p["key"].split(".")[0] + "." + re.split(r"[.\[]", name)[0]].add(code_of[rule["id"]])
+    count = 0
+    for key in subs:
+        rt, sig = key.split(".", 1)
+        slug = "Record-Header" if sig == "Record Header" else "".join(
+            c if c.isalnum() or c == "_" else "x%02X" % ord(c) for c in sig)
+        rel = "fields/%s/%s/index.html" % (rt, slug)
+        if not os.path.exists(os.path.join(site, *rel.split("/"))):
+            fail("subrecord without a page", rel)
+            continue
+        text = page(rel)
+        count += 1
+
+        def part(title):
+            m = re.search(r"<section><h2>%s</h2>(.*?)</section>" % title, text, re.S)
+            return m.group(1) if m else ""
+
+        what = part("What it does")
+        for block in re.findall(r"<(?:p|li)(?: [^>]*)?>(.*?)</(?:p|li)>", what, re.S):
+            if not any(x.fullmatch(html.unescape(block) if block[:6] != "<code>" else block) for x in WHAT):
+                fail("statement of purpose with no basis: " + block[:80], rel)
+        described = "Purpose not yet described." not in what
+        if not described and "expects a record of type" in what:
+            fail("described field marked as not described", rel)
+        allowed = evidence.get((rt, sig), set())
+        sentences = {s for _, _, s in allowed}
+        for item in items(part("What the Creation Kit does")):
+            said = item.split("</code>: ", 1)[-1]
+            if said not in sentences:
+                fail("Creation Kit statement with no evidence row: " + said[:80], rel)
+        for said in re.findall(r'<p class="ck"[^>]*>(.*?)</p>', text, re.S):
+            if html.unescape(said) not in sentences:
+                fail("dialog statement with no evidence row: " + said[:80], rel)
+        for code in set(re.findall(r'href="(?:\.\./)+codes/([A-Z]+-\d+)/', text)):
+            if code not in named[key]:
+                fail("%s does not name this field" % code, rel)
+        for code in named[key]:
+            if "/%s/" % code not in text:
+                fail("check %s not linked" % code, rel)
+        if 'data-effect="' in text or "Effect confirmed" in text:
+            fail("effect label on a field page", rel)
+    return count
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", default=os.path.join(ROOT, "site"))
@@ -153,10 +224,12 @@ def main():
             if x["source"] == "code_reading" and x["confirms"] == "yes":
                 fail("unjudged code reading confirms", x["rule_id"])
 
+    field_pages = check_fields_pages(args.site, catalog, code_of, page, fail)
+
     for what, where in bad[:30]:
         print("%s: %s" % (where, what))
-    print("check_truth: %d judged page(s) %s, %d problem(s)" % (sum(counts.values()), dict(sorted(counts.items())),
-                                                              len(bad)))
+    print("check_truth: %d judged page(s) %s, %d field page(s), %d problem(s)"
+          % (sum(counts.values()), dict(sorted(counts.items())), field_pages, len(bad)))
     return 1 if bad else 0
 
 

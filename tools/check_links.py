@@ -7,13 +7,13 @@ usage: python tools/check_links.py [--site site] [--http]
 import argparse
 import csv
 import html.parser
+import http.client
 import json
 import os
 import posixpath
 import sys
 import threading
 import urllib.parse
-import urllib.request
 
 import build
 import serve
@@ -143,16 +143,21 @@ def main():
     if args.http:
         server = serve.make_server(args.site, 0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        base = "http://127.0.0.1:%d/skqe-guide/" % server.server_address[1]
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_address[1])
         targets = sorted(set(t for ts in graph.values() for t in ts) | redirects)
         for rel in targets:
-            for url in [base + rel] + ([base + rel[:-len("index.html")]] if rel.endswith("index.html") else []):
+            for name in [rel] + ([rel[:-len("index.html")]] if rel.endswith("index.html") else []):
                 try:
-                    with urllib.request.urlopen(url) as r:
-                        r.read()
+                    connection.request("GET", "/skqe-guide/" + urllib.parse.quote(name))
+                    answer = connection.getresponse()
+                    answer.read()
+                    if answer.status != 200:
+                        problems.append("server: %s: status %d" % (name, answer.status))
+                        connection.close()
                     fetched += 1
-                except OSError as e:
-                    problems.append("server: %s: %s" % (url, e))
+                except (OSError, http.client.HTTPException) as e:
+                    problems.append("server: %s: %s" % (name, e))
+                    connection.close()
         server.shutdown()
 
     for p in problems[:30]:
