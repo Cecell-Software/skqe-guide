@@ -1,0 +1,2 @@
+key,path,text
+WEAP.DNAM,DNAM.resist,"Must be -1 (none, also written 0xFFFFFFFF) or from 39 to 45. The Creation Kit keeps these values when it loads a plugin and replaces any other with -1, so it and {E-WEAP-018} accept 45. 45 has no name in SkQE's list, and {E-WEAP-019}, which stops at 44, reports it."

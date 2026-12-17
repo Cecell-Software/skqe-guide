@@ -21,7 +21,7 @@ SITE_URL = "https://cecell-software.github.io/skqe-guide/"
 SITE_REPO = "cecell-software/skqe-guide"
 SKQE_W_RELEASE_NOTE = ("skqe-w is not in a public release yet. It arrives with the next release of SkQE, "
                        "so these skqe-w commands cannot be run from a download today.")
-SKQE_RELEASE_NOTE = "The skqe commands and the SQL work with the released SkQE 0.98."
+SKQE_RELEASE_NOTE = "The skqe commands and the SQL work with the released SkQE 0.98.1."
 # -------------------------------------------------------------------------------------
 
 TIER_NAMES = {1: "benign", 2: "warning", 3: "serious", 4: "critical"}
@@ -91,6 +91,20 @@ def record_names():
     """Record type -> the name shown beside it (data/record_names.csv: the Creation Kit's and modding usage)."""
     with open(os.path.join(ROOT, "data", "record_names.csv"), encoding="utf-8", newline="") as f:
         return {r["record_type"]: r["name"] for r in csv.DictReader(f)}
+
+
+def type_label(rt):
+    """"RT - Name", or the signature alone for a type that has no name of its own."""
+    name = record_names()[rt]
+    return rt if name == rt else "%s - %s" % (rt, name)
+
+
+# record types the project owner says are no longer in use
+DEPRECATED = {"CLDC", "HAIR"}
+
+
+def deprecated_mark(rt):
+    return " <em>(deprecated)</em>" if rt in DEPRECATED else ""
 
 
 # ---- registry ------------------------------------------------------------------------
@@ -313,7 +327,7 @@ def see_data(rule, place):
                                     "       printf('%%06X', f.form_key & 0xFFFFFF) AS form, f.edid,\n"
                                     "       %s\nFROM forms f\nWHERE f.type = '%s';" % (column[0], rt)))
         else:
-            parts.append(para("The released SkQE 0.98 does not show this value: it is not an export field and the "
+            parts.append(para("The released SkQE 0.98.1 does not show this value: it is not an export field and the "
                               "database has no column for it."))
     elif rt == "TES4":
         parts.append(code_block("skqe info MyMod.esp --json"))
@@ -322,9 +336,9 @@ def see_data(rule, place):
         parts.append(code_block(export_command(rt, fields) + "\nskqe fields MyMod.esp %s" % rt))
         note = "Export lists the values of every record of the type; it does not filter."
         if any(not_exported(rt, f) for f in fields):
-            note += " The released SkQE 0.98 does not export the value this check judges."
+            note += " The released SkQE 0.98.1 does not export the value this check judges."
         elif any((rt, f) in EXPORT_AS for f in fields):
-            note += " SkQE 0.98 does not export this value on its own, so the command exports the whole subrecord."
+            note += " SkQE 0.98.1 does not export this value on its own, so the command exports the whole subrecord."
         parts.append(para(note))
     sql, exact, targets = place_sql(rule, place)
     if sql:
@@ -349,37 +363,6 @@ def see_data(rule, place):
 
 # ---- what, dangers, knowledge --------------------------------------------------------
 
-def values_table(place):
-    if not place["leaf"]:
-        return ""
-    leaf = place["leaf"][0]
-    out = []
-    if leaf.get("options"):
-        out.append("<h3>Named values</h3>")
-        out.append(table(["Value", "Name"], ["<tr><td>%d</td><td>%s</td></tr>" % (n, esc(t)) for n, t in leaf["options"]]))
-    if leaf.get("flags"):
-        out.append("<h3>Named flag bits</h3>")
-        out.append(table(["Bit", "Mask", "Name"], ["<tr><td>%d</td><td>0x%X</td><td>%s</td></tr>" % (n, 1 << n, esc(t))
-                                                   for n, t in leaf["flags"]]))
-    return "\n".join(out)
-
-
-def what_section(rule, place, persistence):
-    parts = [para("The check reports a value when this is not true: " + rule["expect"] + ".")]
-    if place.get("when"):
-        parts.append(para("It applies only %s." % place["when"]))
-    if rule["status"] == "expr":
-        parts.append("<p>Rule, as SkQE evaluates it (<code>v</code> is the value):</p>" + code_block(rule["expr"]))
-    else:
-        parts.append(para("This rule is written into the skqe-w program rather than as an expression. In its "
-                          "words: " + rule["expr"] + "."))
-    reason = persistence.get(rule["id"])
-    if reason:
-        parts.append(para("The reason: " + filled(reason["why_short"])))
-        parts.append(bullets([esc(filled(x)) for x in reason["why_steps"].split("|")]))
-    return section("What it looks for", *parts)
-
-
 def field_name(place):
     rt, sig = place["key"].split(".", 1)
     if place.get("name"):
@@ -397,27 +380,22 @@ def shown_field(rule, place):
     return place.get("name") or ", ".join(place["fields"])
 
 
-def where_section(rule, place, up):
-    rt, sig = place["key"].split(".", 1)
-    import fieldpages
-    link = up + fieldpages.field_url(rt, sig)
-    rows = [("Record type", "%s - %s" % (rt, record_names()[rt])),
-            ("Subrecord", sig + (" (%s)" % place["display"] if place.get("display") else ""))]
-    rows.append(("Field", shown_field(rule, place)))
-    if place["leaf"]:
-        rows.append(("Stored as", place["leaf"][0]["type"]))
-        targets = place["leaf"][0].get("targets")
-        if isinstance(targets, list):
-            rows.append(("Catalog lists these target types", ", ".join(targets)))
-    elif rule["leaf"] and sig != "Record Header" and not place.get("name"):
-        rows.append(("Value judged", rule["leaf"]))
-    if place.get("refs"):
-        rows.append(("Also reads", ", ".join(sorted(set(place["refs"].values())))))
-    return section("Where it looks",
-                   table(["", ""], ["<tr><th>%s</th><td>%s</td></tr>" % (esc(a), esc(b)) for a, b in rows], "kv"),
-                   '<p><a href="%s">The field page of %s %s</a></p>' % (link, rt, esc(fieldpages.shown(sig)))
-                   if place["key"] in FIELD_KEYS else "",
-                   "" if rule.get("judged_count") else values_table(place))
+def trigger_parts(rule, place, persistence):
+    """When the check reports a value, in words and as SkQE evaluates it."""
+    if "target_type(v) in" in rule["expr"]:
+        parts = [para("A value is reported when the FormID points at a record of a type the field does not accept%s."
+                      % (", or is empty" if "v is not None" in rule["expr"] else ""))]
+    else:
+        parts = [para("A value is reported when this is not true: %s." % place.get("expect", rule["expect"]))]
+        if rule["status"] == "expr":
+            parts.append("<p>Rule, as SkQE evaluates it (<code>v</code> is the value):</p>" + code_block(rule["expr"]))
+    if place.get("when"):
+        parts.append(para("It applies only %s." % place["when"]))
+    reason = persistence.get(rule["id"])
+    if reason:
+        parts.append(para("The reason: " + filled(reason["why_short"])))
+        parts.append(bullets([esc(filled(x)) for x in reason["why_steps"].split("|")]))
+    return parts
 
 
 def judge(rule, place, evidence, persistence):
@@ -486,7 +464,7 @@ def key_url(code, key):
 
 # ---- build ---------------------------------------------------------------------------
 
-def build(out, pick=None):
+def build(out):
     with open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8") as f:
         catalog = json.load(f)
     evidence = collections.defaultdict(list)
@@ -495,6 +473,8 @@ def build(out, pick=None):
             evidence[(row["rule_id"], row["key"])].append(row)
     with open(os.path.join(ROOT, "data", "field_notes.csv"), encoding="utf-8", newline="") as f:
         notes = list(csv.DictReader(f))
+    with open(os.path.join(ROOT, "data", "place_text.csv"), encoding="utf-8", newline="") as f:
+        own = {(r["rule_id"], r["key"]): r for r in csv.DictReader(f)}
     with open(os.path.join(ROOT, "data", "sql_candidates.csv"), encoding="utf-8", newline="") as f:
         differ = {(r["rule_id"], r["key"]) for r in csv.DictReader(f)}
     with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
@@ -508,7 +488,12 @@ def build(out, pick=None):
             for n in notes:
                 if n["rule_id"] == r["id"] and n["key"] in ("*", p["key"]):
                     p.update({k: n[k] for k in ("name", "when") if n[k]})
+                    # one layout serves DMDS and the model texture lists: name the subrecord of this place
+                    if p.get("name", "").startswith("DMDS "):
+                        p["name"] = p["key"].split(".", 1)[1] + p["name"][4:]
             p["candidates"] = (r["id"], p["key"]) in differ
+            if (r["id"], p["key"]) in own:
+                p.update({k: v for k, v in own[(r["id"], p["key"])].items() if k in ("expect", "path") and v})
     persistence = catalog["persistence"]
     entries = [(r["id"], r["kind"]) for r in rules]
     entries += [(c["id"], "structural") for c in catalog["checks"]]
@@ -530,72 +515,26 @@ def build(out, pick=None):
     counts = collections.Counter()
     by_old = {r["id"]: r for r in rules}
 
-    def related_block(rule, place, code, up, hub):
-        links = []
-        if hub:
-            links.append('<a href="%scodes/%s/index.html">%s on all its fields</a>' % (up, code, code))
-        others = [o for o in on_field[place["key"]] if o != rule["id"]]
-        if len(others) > 14:
-            others = []  # the record type's page lists them all
-        for o in sorted(others, key=lambda o: natural(code_of[o])):
-            r = by_old[o]
-            url = "codes/%s/index.html" % code_of[o]
-            if len(r["places"]) > 1:
-                url = key_url(code_of[o], place["key"])
-            links.append('<a href="%s%s">%s</a>: %s' % (up, url, code_of[o], esc(r["expect"])))
-        if rule.get("judged_by") == "COUNT_MISMATCH":
-            c = code_of["COUNT_MISMATCH"]
-            links.append('<a href="%scodes/%s/index.html">%s</a>: skqe-w reports this case under this code'
-                         % (up, c, c))
-        rt = place["key"].split(".", 1)[0]
-        links.append('<a href="%stypes/%s/index.html">All checks on %s</a>' % (up, rt, rt))
-        family = codes[rule["id"]]["family"]
-        links.append('<a href="%sfamilies/%s/index.html">The %s family</a>' % (up, family, family))
-        return section("Related", bullets(links))
-
-    def field_page(rel, rule, place, code, hub):
-        up = "../" * rel.count("/")
-        effect, dangers, effects_text, possible, known = judge(rule, place, evidence, persistence)
-        title = "%s (%s)" % (code, field_name(place)) if hub else code
-        lead = "%s: %s%s." % (field_name(place), rule["expect"],
-                              " (%s)" % place["when"] if place.get("when") else "")
-        if pick is not None and (pick == "all" or rule["id"] in pick["codes"]):
-            slim_page(rel, rule, place, code, (effect, dangers, effects_text, possible, known))
-            effects[effect] += 1
-            return effect
-        body = ['<h1>%s</h1>' % code,
-                '<p class="lead">%s</p>' % esc(lead),
-                '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
-                % (badge(rule["tier"], rule["settled"]), effect_tag(effect), esc(rule["id"])),
-                what_section(rule, place, persistence), where_section(rule, place, up), see_data(rule, place),
-                dangers_section(effect, dangers, effects_text, possible, rule["tier"], rule["settled"],
-                                not_master_note(persistence.get(rule["id"]))),
-                known_section(known), related_block(rule, place, code, up, hub), report(code, up)]
-        site.page(rel, title, "\n".join(body), description=lead)
-        effects[effect] += 1
-        return effect
-
-    def slim_page(rel, rule, place, code, judged):
-        """A code page that keeps what is the check's own; the field's facts are on its entry."""
+    def code_page(rel, rule, place, code):
+        """A code page keeps what is the check's own; the field's facts are on its entry."""
         import fieldpages
         from entries import ERROR_WORDS
-        effect, dangers, effects_text, possible, known = judged
+        effect, dangers, effects_text, possible, known = judge(rule, place, evidence, persistence)
         up = "../" * rel.count("/")
         rt, sig = place["key"].split(".", 1)
-        entry = up + fieldpages.field_url(rt, sig)
-        part = "#valid-data" if pick == "all" or place["key"] in pick["fs"] else ""
-        lead = "%s: %s." % (field_name(place), ERROR_WORDS[rule["kind"]])
-        if "target_type(v) in" in rule["expr"]:
-            trigger = [para("A value is reported when the FormID points at a record of a type the field does not "
-                            "accept%s." % (", or is empty" if "v is not None" in rule["expr"] else ""))]
-        else:
-            trigger = [para("A value is reported when this is not true: %s." % rule["expect"]),
-                       code_block(rule["expr"])]
-        if place.get("when"):
-            trigger.append(para("It applies only %s." % place["when"]))
+        judged = field_name(place)
+        if sig == "Record Header":
+            judged = "%s %s" % (rt, shown_field(rule, place))
+        elif not place["leaf"] and rule["leaf"] and not place.get("name") and judged == "%s %s" % (rt, sig):
+            judged += " (value %s)" % rule["leaf"]
+        lead = "%s: %s." % (judged, ERROR_WORDS[rule["kind"]])
+        trigger = trigger_parts(rule, place, persistence)
         if sig != "Record Header" and place["key"] in FIELD_KEYS:
-            trigger.append('<p>The field, with what it may hold: <a href="%s%s">%s %s</a>.</p>'
-                           % (entry, part, rt, esc(fieldpages.shown(sig))))
+            trigger.append('<p>The field, with what it may hold: <a href="%s%s#valid-data">%s %s</a>.</p>'
+                           % (up, fieldpages.field_url(rt, sig), rt, esc(fieldpages.shown(sig))))
+        if rule.get("judged_by") == "COUNT_MISMATCH":
+            c = code_of["COUNT_MISMATCH"]
+            trigger.append('<p>skqe-w reports this case under <a href="%scodes/%s/index.html">%s</a>.</p>' % (up, c, c))
         body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(lead),
                 '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
                 % (badge(rule["tier"], rule["settled"]), effect_tag(effect), esc(rule["id"])),
@@ -603,7 +542,10 @@ def build(out, pick=None):
                 dangers_section(effect, dangers, effects_text, possible, rule["tier"], rule["settled"],
                                 not_master_note(persistence.get(rule["id"]))),
                 known_section(known), report(code, up)]
-        site.page(rel, code, "\n".join(body), description=lead)
+        site.page(rel, "%s (%s)" % (code, field_name(place)) if len(rule["places"]) > 1 else code, "\n".join(body),
+                  description=lead)
+        effects[effect] += 1
+        return effect
 
     # ---- rules
     for rule in rules:
@@ -635,22 +577,19 @@ def build(out, pick=None):
         places = rule["places"]
         hub = len(places) > 1
         if not hub:
-            field_page("codes/%s/index.html" % code, rule, places[0], code, False)
+            code_page("codes/%s/index.html" % code, rule, places[0], code)
             counts["single"] += 1
-            text = "%s: %s" % (field_name(places[0]), rule["expect"])
+            text = "%s: %s" % (field_name(places[0]), places[0].get("expect", rule["expect"]))
         else:
-            rows, states = [], []
+            states = []
             for p in places:
                 rel = key_url(code, p["key"])
-                ok = field_page(rel, rule, p, code, True)
+                ok = code_page(rel, rule, p, code)
                 states.append(ok)
                 counts["field_pages"] += 1
                 rt, sig = p["key"].split(".", 1)
-                rows.append('<tr><td><a href="%s/index.html">%s</a></td><td>%s</td><td>%s</td></tr>'
-                            % (slug(p["key"]), esc(p["key"]),
-                               esc(shown_field(rule, p)),
-                               effect_tag(ok)))
-                types[rt].append((rule["tier"], rule["settled"], "%s: %s" % (field_name(p), rule["expect"]), code, rel))
+                types[rt].append((rule["tier"], rule["settled"],
+                                  "%s: %s" % (field_name(p), p.get("expect", rule["expect"])), code, rel))
             counts["hubs"] += 1
             overall = states[0] if len(set(states)) == 1 else "unconfirmed"
             effects[overall] += 1
@@ -661,22 +600,25 @@ def build(out, pick=None):
             else:
                 note = "Of %d fields: %s." % (len(states), ", ".join(
                     "%s for %d" % (LABELS[k][1].lower(), states.count(k)) for k in LABELS if k in states))
+            import fieldpages
+            rows = []
+            for p, state in zip(places, states):
+                rt, sig = p["key"].split(".", 1)
+                entry = ('<a href="../../%s#valid-data">%s %s</a>' % (fieldpages.field_url(rt, sig), rt,
+                                                                    esc(fieldpages.shown(sig)))
+                         if p["key"] in FIELD_KEYS and sig != "Record Header" else esc(p["key"]))
+                rows.append('<tr><td>%s</td><td><a href="%s/index.html">%s</a></td><td>%s</td></tr>'
+                            % (entry, slug(p["key"]), esc(shown_field(rule, p)), effect_tag(state)))
             body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(sentence(rule["expect"])),
                     '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
                     % (badge(rule["tier"], rule["settled"]), effect_tag(overall), esc(rule["id"])),
-                    section("What it looks for",
-                            para("One check, made on %d fields. It reports a value when this is not true: %s."
-                                 % (len(places), rule["expect"])),
-                            code_block(rule["expr"])),
-                    section("Where it looks", para("Each field has its own page with its values, queries and effects."),
-                            table(["Field", "Value", "Effect"], rows)),
-                    section("See the same data with SkQE", para(SKQE_W_RELEASE_NOTE, "release"),
-                            code_block(check_command(rule)),
-                            para("The queries for skqe and SQL are on each field's page. " + PLACEHOLDERS, "note")),
-                    section("Potential dangers", para(note),
-                            "<p>Severity: %s</p>" % badge(rule["tier"], rule["settled"])),
-                    section("Related", bullets(['<a href="../../families/%s/index.html">The %s family</a>'
-                                                % (family, family)])),
+                    section("What triggers it", *trigger_parts(rule, {}, persistence)),
+                    section("Fields", para("One check, made on %d fields. Each value has its own page with its "
+                                           "queries and effects. %s" % (len(places), note)),
+                            table(["Field", "Value on this check", "Effect"], rows)),
+                    section("Run the check", para(SKQE_W_RELEASE_NOTE, "release"), code_block(check_command(rule)),
+                            para(PLACEHOLDERS, "note")),
+                    '<p><a href="../../families/%s/index.html">The %s family</a></p>' % (family, family),
                     report(code, "../../")]
             site.page("codes/%s/index.html" % code, code, "\n".join(body), description=text)
         if not hub:
@@ -688,7 +630,7 @@ def build(out, pick=None):
     build_checks(site, catalog, codes, code_of, by_old, listing, index, effects, counts, evidence)
 
     import fieldpages
-    counts.update(fieldpages.build(site, catalog, code_of, set(types), pick))
+    counts.update(fieldpages.build(site, catalog, code_of, set(types)))
 
     # ---- redirects for the old ids
     for old, code in sorted(code_of.items()):
@@ -712,10 +654,11 @@ def build(out, pick=None):
     names = record_names()
     for rt in sorted(types):
         items = sorted(types[rt], key=lambda x: natural(x[3]))
-        body = ["<h1>Checks on %s (%s) records</h1>" % (rt, esc(names[rt])), rows_table(items, "../../")]
+        body = ["<h1>Checks on %s records</h1>" % (rt if names[rt] == rt else "%s (%s)" % (rt, esc(names[rt]))),
+                rows_table(items, "../../")]
         site.page("types/%s/index.html" % rt, "%s checks" % rt, "\n".join(body), ("filter.js",))
-        type_links.append('<li><a href="%s/index.html">%s - %s</a> <span>%d</span></li>'
-                          % (rt, rt, esc(names[rt]), len(items)))
+        type_links.append('<li><a href="%s/index.html">%s</a>%s <span>%d</span></li>'
+                          % (rt, esc(type_label(rt)), deprecated_mark(rt), len(items)))
         counts["index"] += 1
     site.page("types/index.html", "Checks by record type",
               "<h1>Checks by record type</h1>\n<ul class=\"types named\">%s</ul>" % "".join(type_links))
@@ -856,13 +799,8 @@ def build_checks(site, catalog, codes, code_of, by_old, listing, index, effects,
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "site"))
-    group = ap.add_mutually_exclusive_group()
-    group.add_argument("--pilot", action="store_true", help="a few pages in the encyclopedia form, to be approved")
-    group.add_argument("--encyclopedia", action="store_true", help="every page in the encyclopedia form")
     args = ap.parse_args()
-    import entries
-    pick = "all" if args.encyclopedia else entries.PILOT if args.pilot else None
-    summary = build(os.path.abspath(args.out), pick)
+    summary = build(os.path.abspath(args.out))
     print(json.dumps(summary, sort_keys=True))
 
 

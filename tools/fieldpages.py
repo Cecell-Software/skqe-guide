@@ -1,5 +1,5 @@
-"""The field pages: one per record type, one per subrecord, the shared value and flag lists and the
-condition functions. Facts come from data/fields.json, data/catalog.json (the checks) and
+"""What the record type and field signature entries share (see entries.py), and the pages of the shared
+value and flag lists and the condition functions. Facts come from data/fields.json, data/catalog.json (the checks) and
 data/field_evidence_public.csv (what the Creation Kit was found to do)."""
 import collections
 import csv
@@ -10,7 +10,7 @@ import re
 from layout import keys_text
 
 from build import (BUILD_DB, EXPORT_AS, NOT_EXPORTED, PLACEHOLDERS, ROOT, SKQE_RELEASE_NOTE, badge, bullets, code_block,
-                   esc, natural, para, record_names, report, section, shell_arg, table)
+                   deprecated_mark, esc, natural, para, record_names, report, section, shell_arg, table, type_label)
 
 INLINE_LIMIT = 100          # a longer list is shown on its own page only
 NEXT_RELEASE_NAMES = ("The names in this list are shown by the next release of SkQE (skqe-w describe); the released "
@@ -38,40 +38,6 @@ INTEGERS = {
     "int32_div100": (-2147483648, 2147483647), "int16_div100": (-32768, 32767), "uint16_div65535": (0, 65535),
     "uint8_div100": (0, 255), "uint16_div100": (0, 65535), "uint32_div100": (0, 4294967295),
 }
-# type -> (what it is, how SkQE shows it when that differs from what is stored)
-TYPES = {
-    "float32": ("32-bit floating point number", ""),
-    "float32_disp_rad2deg": ("32-bit floating point number, an angle", "Stored in radians. SkQE's display form is degrees."),
-    "float_rad2deg": ("32-bit floating point number, an angle", "Stored in radians. SkQE shows degrees (0 up to 360)."),
-    "float_default": ("32-bit floating point number", 'The bit pattern 0x7F7FFFFF is shown as "Default".'),
-    "float_default_rad2deg": ("32-bit floating point number, an angle",
-                              'Stored in radians, shown in degrees; the bit pattern 0x7F7FFFFF is shown as "Default".'),
-    "float32_div100": ("32-bit floating point number", "SkQE shows the stored value divided by 100."),
-    "float_color255": ("32-bit floating point number, one colour channel",
-                       "SkQE shows the stored value multiplied by 255, rounded."),
-    "int32_div100": ("signed 32-bit integer", "SkQE shows the stored value divided by 100."),
-    "int16_div100": ("signed 16-bit integer", "SkQE shows the stored value divided by 100."),
-    "uint8_div100": ("unsigned 8-bit integer", "SkQE shows the stored value divided by 100."),
-    "uint16_div100": ("unsigned 16-bit integer", "SkQE shows the stored value divided by 100."),
-    "uint32_div100": ("unsigned 32-bit integer", "SkQE shows the stored value divided by 100."),
-    "uint16_div65535": ("unsigned 16-bit integer", "SkQE shows the stored value divided by 65535."),
-    "bool": ("true or false in one byte (0 or 1)", "Another byte is shown as its number."),
-    "bool32": ("true or false in four bytes (0 or 1)", "Another value is shown as its number."),
-    "formid": ("FormID: 4 bytes naming a record", ""),
-    "fourcc": ("four characters", ""),
-    "zstring": ("text ending in a zero byte", ""),
-    "lstring": ("text", "In a localized plugin the field holds a 4-byte string number; otherwise the text itself, "
-                        "ending in a zero byte."),
-    "str8": ("text with a 1-byte length in front", ""),
-    "str16": ("text with a 2-byte length in front", ""),
-    "str32": ("text with a 4-byte length in front", ""),
-    "bytes": ("raw bytes", ""),
-    "empty_marker": ("no data: the subrecord is a marker", ""),
-    "skipped": ("bytes SkQE does not read", ""),
-    "value_ref": ("not stored: SkQE repeats a value read earlier", ""),
-}
-
-
 def shown(sig):
     """A signature as text: unprintable bytes written out."""
     return "".join(c if 32 <= ord(c) < 127 else "\\x%02X" % ord(c) for c in sig)
@@ -98,14 +64,6 @@ def kind_slug(kind):
 
 def plain(path):
     return path.replace("[n]", "[]")
-
-
-def range_text(kind):
-    if kind in INTEGERS:
-        return "%d to %d" % INTEGERS[kind]
-    if kind.startswith("float"):
-        return "any 32-bit float"
-    return ""
 
 
 def bits_of(kind):
@@ -257,27 +215,6 @@ class Fields:
             url = "codes/%s/%s/index.html" % (code, re.sub(r"[^A-Za-z0-9_]+", "-", place["key"]))
         return '<a href="%s%s">%s</a>' % (up, url, code)
 
-    def type_text(self, row):
-        kind = row["t"]
-        if kind.startswith("flags "):
-            return "flag bits in an unsigned %d-bit integer" % bits_of(kind), ""
-        if kind.startswith("packed "):
-            return "an unsigned %d-bit integer holding several values" % bits_of(kind), ""
-        if "bit" in kind and "," in kind:
-            word, rest = kind.split(", ", 1)
-            return "%s held in %s of an integer" % ({"uint": "unsigned number", "int": "signed number",
-                                                     "bool": "true or false"}.get(word, word), rest), ""
-        if kind in TYPES:
-            return TYPES[kind]
-        if kind in INTEGERS:
-            names = {"enum_uint8": "unsigned 8-bit integer used as a choice",
-                     "enum_uint16": "unsigned 16-bit integer used as a choice",
-                     "enum_uint32": "unsigned 32-bit integer used as a choice", "hex_uint8": "byte shown in hex"}
-            if kind in names:
-                return names[kind], ""
-            return "%s %d-bit integer" % ("unsigned" if kind.startswith("u") else "signed", bits_of(kind)), ""
-        raise SystemExit("no description for type " + kind)
-
     def value_tables(self, key, row, up):
         options, bits, word, kind = self.lists(key, row)
         width = bits_of(row["t"]) or 32
@@ -328,7 +265,7 @@ class Fields:
         rt, sig = key.split(".", 1)
         sub = self.subs[key]
         order = [o for o in self.data["order"].get(rt, []) if o[0] == sig]
-        rows = [("Record type", '<a href="%sfields/%s/index.html">%s - %s</a>' % (up, rt, rt, esc(record_names()[rt]))),
+        rows = [("Record type", '<a href="%sfields/%s/index.html">%s</a>' % (up, rt, esc(type_label(rt)))),
                 ("Subrecord", "<code>%s</code>" % esc(shown(sig)))]
         if sig == "Record Header":
             rows.append(("Present", "every record starts with it"))
@@ -349,131 +286,13 @@ class Fields:
             rows.append(("Localized text table", esc(sub["strings"])))
         return table(["", ""], ["<tr><th>%s</th><td>%s</td></tr>" % (esc(a), b) for a, b in rows], "kv")
 
-    def what(self, key, up):
-        rt, sig = key.split(".", 1)
-        display = self.subs[key].get("display")
-        parts = []
-        if sig == "Record Header":
-            parts.append(para("The 24 bytes in front of every record: its type, data size, flags, FormID, version "
-                              "control bytes and form version."))
-        elif display:
-            parts.append(para('SkQE\'s catalog names this subrecord "%s".' % display))
-        else:
-            parts.append(para("SkQE's catalog has no name for this subrecord."))
-        links, targets = [], []
-        for path, rows in self.leaves(key).items():
-            if not any(r["t"] == "formid" for r in rows) or path == "Record Header.form_id":
-                continue
-            rules = collections.OrderedDict()
-            for rule, place in self.leaf_checks(key, path):
-                m = re.search(r"target_type\(v\) in \{([^}]*)\}", rule["expr"])
-                if m:
-                    found = tuple(re.findall(r"'([A-Z0-9_]{4})'", m.group(1)))
-                    rules.setdefault(found, []).append((rule, place))
-            for found, group in rules.items():
-                kinds = ", ".join(found[:12]) + (" and %d more" % (len(found) - 12) if len(found) > 12 else "")
-                for rule, place in group:
-                    when = reference_condition(rows, rule["path"])
-                    targets.append('<code>%s</code>: %s expects a record of type %s%s.' % (
-                        esc(shown(path)), self.check_link(rule, place, up), kinds,
-                        ", " + esc(when) if when else ""))
-            links.append(shown(path) + (" (in some layouts only)" if any(r["t"] != "formid" for r in rows) else ""))
-        if links:
-            parts.append(para("It holds references to other records (FormIDs) in: %s." %
-                              ", ".join(links)))
-        if targets:
-            parts.append(bullets(list(dict.fromkeys(targets))))
-        described = (sig == "Record Header" or bool(targets)
-                     or bool(display and display != sig and not NOT_A_NAME.match(display)))
-        if not described:
-            parts.append(para("Purpose not yet described.", "todo"))
-            self.undescribed.append(key)
-        return section("What it does", *parts)
-
-    def layout_section(self, key):
-        sub = self.subs[key]
-        rows = []
-        for r in sub["rows"]:
-            cond = list(r["c"])
-            if r["r"]:
-                start = ""
-                if r.get("a"):
-                    start = (", which starts at +%d of each outer entry" if "[n]" in r["r"][:-3]
-                             else ", which starts at byte %d") % r["a"]
-                cond.insert(0, "in each entry of %s (%s)%s" % (shown(r["r"]), r.get("n", ""), start))
-            offset = "varies" if r["o"] is None else ("+%d" % r["o"] if r["r"] else str(r["o"]))
-            name = shown(r["p"]) if r["p"] else ""
-            field = "<code>%s</code>" % esc(name) if r["p"] else ""
-            if r["l"] and not name.endswith(r["l"]):
-                field = (field + " " if field else "") + esc(r["l"])
-            rows.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-                offset, "varies" if r["s"] is None else r["s"], esc(r["t"]), field, esc("; ".join(cond))))
-        note = ("Offsets and sizes are in bytes, from the start of the record header." if key.endswith("Record Header")
-                else "Offsets and sizes are in bytes, from the start of the subrecord's data; +n counts from the "
-                     "start of an entry of a list.")
-        return section("Layout", para(note, "note"),
-                       table(["Offset", "Size", "Stored as", "Field", "Condition"], rows, "layout"))
-
-    def values_section(self, key, up):
-        parts = []
-        for path, rows in self.leaves(key).items():
-            self.leaf_count += 1
-            label = " / ".join(dict.fromkeys(r["l"] for r in rows if r["l"]))
-            head = "<code>%s</code>" % esc(shown(path))
-            if label and not shown(path).endswith(label):
-                head += " " + esc(label)
-            parts.append('<h3 id="%s">%s</h3>' % (anchor(path), head))
-            variants = collections.OrderedDict()
-            for r in rows:
-                what, show = self.type_text(r)
-                options, bits, word, kind = self.lists(key, r)
-                signature = json.dumps([r["t"], options, bits, r.get("d")])
-                variants.setdefault(signature, [r, []])[1].append("; ".join(r["c"]))
-            for r, conditions in variants.values():
-                what, show = self.type_text(r)
-                text = what[0].upper() + what[1:]
-                span = range_text(r["t"])
-                if span:
-                    text += ". Stored range: " + span
-                text += "."
-                when = [c for c in dict.fromkeys(conditions) if c]
-                if when:
-                    text = "%s: %s" % (" / ".join(when), text)
-                    text = text[0].upper() + text[1:]
-                parts.append(para(text))
-                if show:
-                    parts.append(para(show, "note"))
-                if r.get("d"):
-                    parts.append(para("Display form: %s. The stored value is unchanged." % display_words(r["d"]), "note"))
-                tables = self.value_tables(key, r, up)
-                if tables:
-                    parts.append(tables)
-            if key.endswith(".CTDA") and path == "CTDA.func_idx":
-                parts.append('<p>The number names a condition function: see the <a href="%sfunctions/index.html">'
-                             'list of condition functions</a> for the name of each number.</p>' % up)
-            if (key, path) in FIELD_NOTES:
-                parts.append(para(FIELD_NOTES[(key, path)], "note"))
-            if any(self.value_link(key, r["p"]) for r in rows):
-                parts.append(para(NEXT_RELEASE_NAMES, "note"))
-            for e in self.evidence.get((key, path), []):
-                if e["source"] in ("ck_dialog", "corpus"):
-                    parts.append(evidence_line(e))
-            checks = self.leaf_checks(key, path)
-            if checks:
-                parts.append("<p>Checks on this value: %s</p>" % ", ".join(
-                    dict.fromkeys(self.check_link(r, p, up) for r, p in checks)))
-        extra = self.accepted_section(key, up)
-        if extra:
-            parts.append(extra)
-        if not parts:
-            parts.append(para("This subrecord has no named values."))
-        return section("Values", *parts)
-
     # ---- the values a check accepts ------------------------------------------------------
 
     def rule_row(self, key, rule, place):
         """The path a check judges, or None when the catalog does not give it a name of its own."""
         leaves = self.leaves(key)
+        if place.get("path") in leaves:
+            return place["path"]
         sig = key.split(".", 1)[1]
         names = [plain(n).replace("[]", "") for n in place["fields"]]
         flat = {p: plain(p).replace("[]", "") for p in leaves}
@@ -560,68 +379,6 @@ class Fields:
                 for v in values]
         return head + table(["Accepted value", "Meaning"], rows)
 
-    def accepted_section(self, key, up):
-        blocks, seen = [], set()
-        for rule, place in sorted(self.checks.get(key, []), key=lambda x: natural(self.codes[x[0]["id"]])):
-            if rule["kind"] not in ("enum", "flags_known_bits") or key.endswith(".Record Header"):
-                continue
-            path = self.rule_row(key, rule, place)
-            block = self.accepted_block(key, path, rule, place, up)
-            if not block:
-                continue
-            body = re.sub(r"<p><a href=.*?</a> accepts", "", block, count=1)
-            if (path, body) in seen:
-                continue
-            seen.add((path, body))
-            where = "<p>Value <code>%s</code>:</p>" % esc(shown(path)) if path else ""
-            blocks.append(where + block)
-        if not blocks:
-            return ""
-        return "<h3>Values the checks accept</h3>\n" + "\n".join(blocks)
-
-    def ck_section(self, key):
-        items, dialog = [], False
-        lists = [p for p in self.lists_of(key) if p not in self.leaves(key)]
-        for path in [""] + lists + list(self.leaves(key)):
-            found = [e for e in self.evidence.get((key, path), []) if e["source"] not in ("ck_dialog", "corpus")]
-            if not path:
-                found = self.evidence.get((key, ""), [])
-            dialog = dialog or len(found) < len(self.evidence.get((key, path), []))
-            for e in found:
-                name = shown(path) if path else "The subrecord as a whole"
-                if path in lists:
-                    name += " (the list)"
-                items.append('<li data-path="%s"><code>%s</code>: %s</li>' % (esc(path), esc(name), esc(sentence_of(e))))
-        if not items:
-            if dialog:
-                text = "Only the editing window limits under Values are recorded for this field."
-            elif key.endswith((".EDID", ".VMAD")):
-                text = ('No test result for this record type is stated here. See <a href="../../../about/index.html">'
-                        'About</a> for behaviour inferred from similar fields.')
-                return section("What the Creation Kit does", "<p>%s</p>" % text)
-            else:
-                text = "Nothing has been recorded about what the Creation Kit does with this field."
-            return section("What the Creation Kit does", para(text))
-        return section("What the Creation Kit does", '<ul class="evidence">%s</ul>' % "".join(dict.fromkeys(items)))
-
-    def checks_section(self, key, up):
-        parts = []
-        for heading, found in (("", self.checks.get(key, [])), ("Checks on other fields that also read this one:",
-                                                                self.read_by.get(key, []))):
-            if not found:
-                continue
-            seen = {}
-            for rule, place in found:
-                seen.setdefault(rule["id"], (rule, place))
-            items = ["%s %s %s" % (self.check_link(r, p, up), badge(r["tier"], r["settled"]), esc(r["expect"]))
-                     for r, p in sorted(seen.values(), key=lambda x: natural(self.codes[x[0]["id"]]))]
-            if heading:
-                parts.append(para(heading))
-            parts.append(bullets(items))
-        if not parts:
-            parts.append(para("No check of SkQE names this field."))
-        return section("Checks on this field", *parts)
-
     def read_section(self, key):
         rt, sig = key.split(".", 1)
         parts = []
@@ -642,7 +399,7 @@ class Fields:
                               "name. List the record type's fields, or use the database."))
             parts.append(code_block("skqe fields MyMod.esp %s" % rt))
         elif (rt, sig) in NOT_EXPORTED:
-            parts.append(para("The released SkQE 0.98 does not export the values of this subrecord. It lists that "
+            parts.append(para("The released SkQE 0.98.1 does not export the values of this subrecord. It lists that "
                               "records have it."))
             parts.append(code_block("skqe fields MyMod.esp %s" % rt))
         else:
@@ -655,7 +412,7 @@ class Fields:
                               "of the type."))
             quiet = [n for n in names if (rt, n) in self.empty]
             if quiet:
-                parts.append(para("On the five base masters the released SkQE 0.98 printed nothing for: %s. That "
+                parts.append(para("On the five base masters the released SkQE 0.98.1 printed nothing for: %s. That "
                                   "column can stay empty." % ", ".join(quiet)))
         if cols:
             tables = collections.OrderedDict()
@@ -667,80 +424,9 @@ class Fields:
                 wanted = ", ".join('c."%s"' % c.replace('"', '""') for c in columns)
                 parts.append(code_block('SELECT %s,\n       %s\nFROM "%s" c;' % (FORM_SQL, wanted, name)))
         elif sig != "Record Header":
-            parts.append(para("A database built by the released SkQE 0.98 has no column for this subrecord."))
+            parts.append(para("A database built by the released SkQE 0.98.1 has no column for this subrecord."))
         parts.append(para(PLACEHOLDERS + " " + SKQE_RELEASE_NOTE, "note"))
         return section("Read it with SkQE", *parts)
-
-    def used_by(self, key, up):
-        others = [k for k in self.same[key] if k != key]
-        if not others:
-            return section("Used by", para("No other record type has a subrecord with this layout and these values."))
-        links = ", ".join('<a href="%s%s">%s</a>' % (up, field_url(*k.split(".", 1)), k.split(".", 1)[0])
-                          for k in others)
-        return section("Used by", "<p>The same subrecord, with the same layout and values, is in %d other record "
-                                  "types: %s.</p>" % (len(others), links))
-
-    # ---- pages -----------------------------------------------------------------------------
-
-    def field_page(self, site, key):
-        rt, sig = key.split(".", 1)
-        rel = field_url(rt, sig)
-        up = "../" * rel.count("/")
-        display = self.subs[key].get("display") or ("record header" if sig == "Record Header" else "unnamed")
-        title = "%s %s - %s" % (rt, shown(sig), display)
-        body = ["<h1>%s</h1>" % esc(title), self.facts(key, up), self.what(key, up)]
-        first = self.same[key][0]
-        if first == key:
-            body += [self.layout_section(key).replace("<section>", '<section id="data-type">', 1), self.values_section(key, up)]
-        else:
-            first_rt, first_sig = first.split(".", 1)
-            target = up + field_url(first_rt, first_sig)
-            items = []
-            for path in self.leaves(key):
-                self.leaf_count += 1
-                label = self.leaves(key)[path][0]["l"]
-                items.append('<li id="%s"><a href="%s#%s"><code>%s</code></a>%s</li>'
-                             % (anchor(path), target, anchor(path), esc(shown(path)),
-                                "" if not label or shown(path).endswith(label) else " " + esc(label)))
-                for e in self.evidence.get((key, path), []):
-                    if e["source"] in ("ck_dialog", "corpus"):
-                        items[-1] = items[-1][:-5] + "<br>%s</li>" % esc(sentence_of(e))
-                checks = self.leaf_checks(key, path)
-                if checks:
-                    items[-1] = items[-1][:-5] + " (checks: %s)</li>" % ", ".join(
-                        dict.fromkeys(self.check_link(r, p, up) for r, p in checks))
-            body.append(section("Layout and values", '<p>Same as <a href="%s">%s %s</a>, where they are described.</p>'
-                                % (target, first_rt, esc(shown(first_sig))),
-                                '<ul class="leaves">%s</ul>' % "".join(items) if items else "")
-                        .replace("<section>", '<section id="data-type">', 1))
-        body += [self.ck_section(key), self.checks_section(key, up), self.read_section(key), self.used_by(key, up),
-                 report("%s %s" % (rt, shown(sig)), up)]
-        site.page(rel, title, "\n".join(body), description="%s: layout, values and checks." % title)
-
-    def type_page(self, site, rt, check_types):
-        up = "../../"
-        order = collections.defaultdict(list)
-        for o in self.data["order"].get(rt, []):
-            order[o[0]].append(o)
-        sigs = sorted(self.types[rt], key=lambda s: (s != "Record Header",
-                                                     min(o[1] for o in order[s]) if s in order else 10 ** 6, s))
-        rows = []
-        for sig in sigs:
-            key = rt + "." + sig
-            found = order.get(sig, [])
-            count = len({r["id"] for r, _ in self.checks.get(key, [])})
-            always = "yes" if sig == "Record Header" or any(o[3] for o in found) else "no"
-            rows.append('<tr><td>%s</td><td><a href="%s/index.html">%s</a></td><td>%s</td><td>%s</td><td>%s</td>'
-                        '<td>%d</td></tr>' % (", ".join(map(str, sorted({o[1] for o in found}))), sig_slug(sig), esc(shown(sig)),
-                                              esc(self.subs[key].get("display", "")), always,
-                                              "yes" if self.subs[key].get("multi") else "no", count))
-        body = ["<h1>%s - %s records</h1>" % (rt, esc(record_names()[rt])),
-                para("The subrecords SkQE's catalog knows for this record type, in the order the Creation Kit writes "
-                     "them; those without a position are not in SkQE's write order."),
-                table(["Order", "Subrecord", "Name", "Always", "Repeats", "Checks"], rows, "subs")]
-        if rt in check_types:
-            body.append('<p><a href="%stypes/%s/index.html">All checks on %s records</a></p>' % (up, rt, rt))
-        site.page("fields/%s/index.html" % rt, "%s - %s fields" % (rt, record_names()[rt]), "\n".join(body))
 
     def list_pages(self, site):
         up = "../../"
@@ -764,10 +450,10 @@ class Fields:
                         items.append('<a href="%s%s#%s">%s %s</a>' % (up, field_url(rt, sig), anchor(leaf), rt,
                                                                      esc(shown(path))))
                 if kind == "any__head":
-                    none = ("No field page uses this list. A database built by the released SkQE 0.98 links it to "
+                    none = ("No field page uses this list. A database built by the released SkQE 0.98.1 links it to "
                             "the flags column of its forms table.")
                 else:
-                    none = "No field in a database built by the released SkQE 0.98 is linked to this list."
+                    none = "No field in a database built by the released SkQE 0.98.1 is linked to this list."
                 if any(v == [word, kind] for v in self.data.get("value_links", {}).values()):
                     body.append(para(NEXT_RELEASE_NAMES, "note"))
                 body.append(section("Used by", bullets(items) if items else para(none)))
@@ -802,28 +488,21 @@ class Fields:
     def build(self, site, check_types):
         from entries import load_datatypes
         for key in sorted(self.subs):
-            if self.picked("fs", key):
-                self.field_entry(site, key)
-            else:
-                self.field_page(site, key)
+            self.field_entry(site, key)
         links = []
         names = record_names()
         for rt in sorted(self.types):
-            if self.picked("rt", rt):
-                self.type_entry(site, rt, check_types)
-            else:
-                self.type_page(site, rt, check_types)
-            links.append('<li><a href="%s/index.html">%s - %s</a> <span>%d</span></li>'
-                         % (rt, rt, esc(names[rt]), len(self.types[rt])))
+            self.type_entry(site, rt, check_types)
+            links.append('<li><a href="%s/index.html">%s</a>%s <span>%d</span></li>'
+                         % (rt, esc(type_label(rt)), deprecated_mark(rt), len(self.types[rt])))
         lists = ('<a href="../enums/index.html">Value lists</a> | <a href="../flags/index.html">Flag lists</a> '
                  '| <a href="../functions/index.html">Condition functions</a>')
-        built = [s for s in load_datatypes() if self.has_datatype(s)]
-        if self.pick is not None:
-            self.pattern_page(site)
-            for s in built:
-                self.datatype_page(site, s)
-            lists += ' | <a href="../patterns/index.html">Patterns</a>'
-            lists += "".join(' | <a href="../datatypes/%s/index.html">%s data type</a>' % (s, s) for s in built)
+        built = list(load_datatypes())
+        self.pattern_page(site)
+        for s in built:
+            self.datatype_page(site, s)
+        lists += ' | <a href="../patterns/index.html">Patterns</a>'
+        lists += "".join(' | <a href="../datatypes/%s/index.html">%s data type</a>' % (s, s) for s in built)
         site.page("fields/index.html", "Record types",
                   "<h1>Record types</h1>\n%s\n<p>%s</p>\n<ul class=\"types named\">%s</ul>" % (
                       para("Every record type of SkQE's catalog, with the number of its field signatures."),
@@ -832,12 +511,12 @@ class Fields:
         self.function_pages(site)
         entries = []
         for rt in sorted(self.types):
-            entries.append([rt, "fields/%s/index.html" % rt, names[rt], 0, "record type"])
+            entries.append([rt, "fields/%s/index.html" % rt, "" if names[rt] == rt else names[rt], 0, "record type"])
         for key in sorted(self.subs):
             rt, sig = key.split(".", 1)
             values = " ".join(shown(p) for p in self.leaves(key))
             entries.append(["%s %s" % (rt, shown(sig)), field_url(rt, sig), key, 0,
-                            "%s - %s %s" % (names[rt], self.subs[key].get("display", ""), values[:160])])
+                            "%s %s %s" % (type_label(rt), self.subs[key].get("display", ""), values[:160])])
         for word, store in (("value list", "enums"), ("flag list", "flags")):
             entries += [[kind, "%s/%s/index.html" % (store, kind_slug(kind)), word, 0, word]
                         for kind in sorted(self.data[store])]
@@ -846,13 +525,10 @@ class Fields:
         site.write("assets/search-fields.js", "window.SKQE_FIELDS=" +
                    json.dumps(entries, separators=(",", ":"), ensure_ascii=True) + ";\n")
 
-        def done(what, total):
-            return total if self.pick == "all" else len(self.pick[what]) if self.pick else 0
         return {"field_pages_subrecord": len(self.subs), "field_pages_type": len(self.types),
                 "enum_pages": len(self.data["enums"]), "flag_pages": len(self.data["flags"]),
                 "function_pages": len(self.data["functions"]), "layouts": self.layouts,
                 "leaf_anchors": self.leaf_count, "purpose_not_described": len(self.undescribed),
-                "entries_field": done("fs", len(self.subs)), "entries_record": done("rt", len(self.types)),
                 "datatype_pages": len(built)}
 
 
@@ -929,9 +605,9 @@ def evidence_line(e):
     return '<p class="ck" data-path-evidence="1">%s</p>' % esc(sentence_of(e))
 
 
-def build(site, catalog, code_of, check_types, pick):
+def build(site, catalog, code_of, check_types):
     from entries import Encyclopedia
     with open(os.path.join(ROOT, "data", "fields.json"), encoding="utf-8") as f:
         data = json.load(f)
-    fields = Encyclopedia(data, catalog, code_of, os.path.join(ROOT, "data", "field_evidence_public.csv"), pick)
+    fields = Encyclopedia(data, catalog, code_of, os.path.join(ROOT, "data", "field_evidence_public.csv"))
     return fields.build(site, check_types)

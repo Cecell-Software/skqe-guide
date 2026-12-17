@@ -18,6 +18,17 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Tiers the project owner has decided; every other tier is shown as proposed.
 SETTLED = {"R-SHARED-002", "B-ECZN-004"}
+# wording of structural checks as the guide states it, where the tier table's is older
+CHECK_TEXT = {
+    "ONAM_EXTRA": {"what": "ONAM lists a form that is not an override in this file of a temporary reference, LAND, "
+                           "NAVM or dialogue",
+                   "reason": "an entry for a master's temporary reference, LAND or NAVM that this file holds no record "
+                             "for removes it from the game; other extra entries have no effect",
+                   "from_game_code": True},
+    "ONAM_MISSING": {"what": "an override of a master's temporary reference, LAND or NAVM in a master-flagged plugin "
+                             "is not in the header ONAM",
+                     "reason": "the game ignores the override and keeps the master's copy", "from_game_code": True},
+}
 
 
 def read_csv(path):
@@ -159,6 +170,7 @@ def main():
                        "reason": t["reason"], "from_index_reading": "array_index" in t["evidence"],
                        "from_game_code": "game-loader" in t["evidence"],
                        "from_ck_test": "round-trip test" in t["evidence"]})
+        checks[-1].update(CHECK_TEXT.get(t["id"], {}))
     assets = run_json([args.skqew, "check-assets", "--list-checks", "--json"])
     meta = {"skqe_commit": commit, "released_db_schema": schema}
     reasons = {r["id"]: {k: r[k] for k in ("why_short", "why_steps", "confidence", "consequence_esm",

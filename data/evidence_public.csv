@@ -633,7 +633,8 @@ E-WEAP-009,WEAP.DNAM,ck_dialog,90,no,,no,The Creation Kit's editing window for t
 E-WEAP-010,WEAP.DNAM,ck_dialog,90,no,,no,The Creation Kit's editing window for this record takes values from 0 to 1 (as stored in the plugin) and changes an entry outside it.
 E-WEAP-011,WEAP.DNAM,ck_dialog,90,no,,no,The Creation Kit's editing window for this record takes values 0 or more (as stored in the plugin) and changes an entry outside it.
 E-WEAP-018,WEAP.DNAM,ck_load,96,no,,no,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. The values it takes without doing so are from 39 to 45."
-E-WEAP-018,WEAP.DNAM,ck_differs,96,no,,no,"What was found in the Creation Kit's loading does not match the limit this check uses, so treat a finding as a hint, not as proof of a fault."
+E-WEAP-018,WEAP.DNAM,field,80,yes,confirmed,yes,The Creation Kit keeps -1 and 39 to 45 when it loads the plugin and replaces any other value with -1.
+E-WEAP-018,WEAP.DNAM,how,80,no,,no,Found in the Creation Kit 1.7.99's loading of this field.
 E-WEAP-019,WEAP.DNAM,ck_load,96,no,,no,"When the Creation Kit 1.7.99 loads a plugin, it replaces or limits some values of this field. The values it takes without doing so are from 39 to 45."
 E-WEAP-019,WEAP.DNAM,ck_differs,96,no,,no,"What was found in the Creation Kit's loading does not match the limit this check uses, so treat a finding as a hint, not as proof of a fault."
 E-WEAP-022,WEAP.CRDT,ck_dialog,70,no,,no,The Creation Kit's editing window for this record takes values 0 or more (as stored in the plugin) and changes an entry outside it.
@@ -1310,9 +1311,9 @@ R-SHARED-002,LVSP.LVLO,how,80,no,,no,Read from the code that loads the list.
 R-SHARED-002,MGEF.ESCE,ck_load,90,no,,no,"When the Creation Kit 1.7.99 loads a plugin, it logs a warning for some values of this field."
 R-SHARED-002,PACK.IDLA,array,80,yes,confirmed,yes,"IDLA is read only when its size is 4 bytes times the one-byte IDLC count, so a longer list is not read."
 R-SHARED-002,PACK.IDLA,how,80,no,,no,Read from the code that loads the list.
-R-WEAP-001,WEAP.DNAM,game_code,80,no,none,yes,The game resets an animation type above 9 to 0 and a sound level above 4 to 1. No crash.
+R-WEAP-001,WEAP.DNAM,game_code,80,no,none,yes,The game resets an animation type above 9 to 0. No crash.
 R-WEAP-001,WEAP.DNAM,how,80,no,,no,Read from the game's code.
-R-WEAP-001,WEAP.VNAM,game_code,80,no,none,yes,The game resets an animation type above 9 to 0 and a sound level above 4 to 1. No crash.
+R-WEAP-001,WEAP.VNAM,game_code,80,no,none,yes,The game resets a sound level above 4 to 1. No crash.
 R-WEAP-001,WEAP.VNAM,how,80,no,,no,Read from the game's code.
 R-WTHR-001,WTHR.DALC,array,80,yes,confirmed,yes,The game has four slots for these colours; a fifth is written over other data of the weather.
 R-WTHR-001,WTHR.DALC,how,80,no,,no,Read from the code that loads the list.

@@ -101,12 +101,6 @@ def main():
     def field(rt, sig):
         return "fields/%s/%s/index.html" % (rt, slug(sig))
 
-    def with_canonical(rel):
-        """The page and, when it says its layout is described elsewhere, that page too."""
-        text = page(rel)
-        m = re.search(r'<p>Same as <a href="\.\./\.\./\.\./([^"]+)">', text)
-        return (text, page(m.group(1))) if m else (text, text)
-
     anchors = {}
     for key, pattern in patterns.items():
         if key.startswith("_"):
@@ -117,7 +111,7 @@ def main():
         if not os.path.exists(os.path.join(a.site, *rel.split("/"))):
             bad.append((key, "no page"))
             continue
-        own, described = with_canonical(rel)
+        own = described = page(rel)
         anchors[key] = set(re.findall(r'\bid="(f-[^"]+)"', own))
         if isinstance(pattern, str) and pattern[:1] in '[{"':
             pattern = json.loads(pattern)
@@ -176,7 +170,7 @@ def main():
             if not kind or want not in have:
                 continue
             count["linked values"] += 1
-            described = with_canonical(field(rt, top))[1]
+            described = page(field(rt, top))
             def under(name):
                 split = described.split('<h3 id="%s">' % name, 1)
                 return re.split(r"<h3 |</section>", split[1])[0] if len(split) == 2 else ""

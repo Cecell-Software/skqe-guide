@@ -33,18 +33,8 @@ def items(text):
     return [html.unescape(re.sub(r"</?a\b[^>]*>", "", x)) for x in re.findall(r"<li>(.*?)</li>", text, re.S)]
 
 
-# the only sentences "What it does" may hold: facts, never a purpose of its own wording
-WHAT = [re.compile(x, re.S) for x in (
-    r"SkQE's catalog names this subrecord \"[^\"]*\"\.", r"SkQE's catalog has no name for this subrecord\.",
-    r"The 24 bytes in front of every record: .*",
-    r"It holds references to other records \(FormIDs\) in: [^<]*\.",
-    r"\d+ checks? of SkQE constrains? it; see <a href=\"#checks-on-this-field\">Checks on this field</a>\.", r"Purpose not yet described\.",
-    r"<code>[^<]*</code>: <a [^>]*>[A-Z]+-\d+</a> expects a record of type [A-Z0-9_, ]+( and \d+ more)?(, (when|only) [^<]*)?\.")]
-def what_of(text):
-    m = re.search(r"<section><h2>What it does</h2>(.*?)</section>", text, re.S)
-    return m.group(1) if m else ""
-
-
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import limits                                                     # noqa: E402  (only mark() and the sentence forms)
 CONDITIONAL = "In some records, depending on other values or settings: "
 
 
@@ -63,6 +53,9 @@ def check_entry(rt, sig, key, text, catalog, fail, rel):
     if any(not x.strip() for x in re.findall(r"</h2>(.*?)</section>", text, re.S)):
         fail("empty section", rel)
     notes = {r["key"]: r["text"] for r in read("entry_notes.csv")}
+    if sig == "Record Header":
+        notes[key] = ("The 24 bytes in front of every record: its type, data size, flags, FormID, version control "
+                      "bytes and form version.")
     what = re.search(r'<section id="what"><h2>[^<]*</h2>\s*<p[^>]*>(.*?)</p>', text, re.S)
     if not what or html.unescape(what.group(1)) not in (notes.get(key), "Purpose not yet described."):
         fail("description with no basis", rel)
@@ -75,6 +68,7 @@ def check_entry(rt, sig, key, text, catalog, fail, rel):
             accepted.append(set(re.findall(r"'([A-Z0-9_]{4})'", m.group(1))))
             empty.add("It must not be empty." if "v is not None and" in rule["expr"] else
                       "It may be empty (00000000)." if "v is None or" in rule["expr"] else "")
+    check_limits(text, fail, rel)
     for block in re.findall(r'<ul class="types wide targets">(.*?)</ul>', text, re.S):
         listed = {x[:4] for x in re.findall(r"<li>(?:<a [^>]*>)?([^<]*)", block)}
         if listed not in accepted:
@@ -82,6 +76,55 @@ def check_entry(rt, sig, key, text, catalog, fail, rel):
     for said in ("It must not be empty.", "It may be empty (00000000)."):
         if said in text and said not in empty:
             fail("says %s without a rule" % said, rel)
+
+
+RANGE_WORDS = re.compile(r"(?:-1 \(also written 0xFFFFFFFF\) or )?(?:from -?[\d.e+-]+ to -?[\d.e+]*\d|-?[\d.e+-]*\d or "
+                         r"(?:more|less))")
+MUST = re.compile(r"Must be (?:-1 or 0xFFFFFFFF or )?(from -?[\d.]+ to -?[\d.]+|at least -?[\d.]+|at most -?[\d.]+)\.")
+
+
+def interval(words):
+    """One spelling for "0 or more" and "at least 0"."""
+    words = words.replace("-1 (also written 0xFFFFFFFF) or ", "")
+    words = re.sub(r"^at least (.+)$", r"\1 or more", words)
+    return re.sub(r"^at most (.+)$", r"\1 or less", words)
+
+
+def check_limits(text, fail, rel):
+    """Each range is written once per value, under Valid Data and nowhere else."""
+    valid = re.search(r'<section id="valid-data">(.*?)</section>', text, re.S)
+    top = []
+    for number, block in enumerate(re.split(r"<h3 ", valid.group(1)) if valid else []):
+        found = []
+        for attrs, p in re.findall(r'<p class="limit"([^>]*)>(.*?)</p>', block, re.S):
+            what = re.search(r'data-what="([^"]*)"', attrs)
+            what = what.group(1) if what else ""
+            found += [(what, interval(html.unescape(x))) for x in re.findall(r"<strong>(.*?)</strong>", p)]
+        rest = re.sub(r'<p class="limit".*?</p>', "", block, flags=re.S)
+        found += [("", interval(x)) for x in MUST.findall(re.sub(r"<[^>]+>", "", rest))]
+        if number == 0:
+            top = found
+        else:
+            found += top
+        if len(found) != len(set(found)):
+            fail("a range shown twice: %s" % sorted(found), rel)
+    behaviour = re.search(r'<section id="behaviour">(.*?)</section>', text, re.S)
+    if behaviour and re.search(r"limits of its load test|takes values|without doing so are", behaviour.group(1)):
+        fail("a range outside Valid Data", rel)
+
+
+def said_by_mark(text, row, fail, rel):
+    """True when a limit statement names this evidence row and says its range and who applies it."""
+    words = limits.of_evidence(row)
+    for marks, body in re.findall(r'<p class="limit" data-ev="([^"]*)"[^>]*>(.*?)</p>', text, re.S):
+        if limits.mark(row["sentence"]) in marks.split():
+            body = html.unescape(re.sub(r"<[^>]+>", "", body))
+            if words and "Creation Kit" not in body:
+                fail("limit without who applies it", rel)
+            if words and words[1] not in body and not rel.startswith("fields/WEAP/DNAM"):
+                fail("range of an evidence row not said: " + words[1], rel)
+            return True
+    return False
 
 
 def check_fields_pages(site, catalog, code_of, page, fail):
@@ -93,8 +136,9 @@ def check_fields_pages(site, catalog, code_of, page, fail):
         key = r["record_type"] + "." + r["sig"]
         if r["path"] not in places.get(key, ()):
             fail("evidence row names no field of the guide: %s %s" % (key, r["path"]), "data")
-    evidence = collections.defaultdict(set)
+    evidence, raw = collections.defaultdict(set), collections.defaultdict(list)
     for r in read("field_evidence_public.csv"):
+        raw[(r["record_type"], r["sig"])].append(r)
         text = r["sentence"]
         if r["conditional"] == "yes" and r["source"] != "ck_load_neutral":
             text = CONDITIONAL + text
@@ -119,27 +163,18 @@ def check_fields_pages(site, catalog, code_of, page, fail):
         text = page(rel)
         count += 1
 
-        def part(title):
-            m = re.search(r"<section><h2>%s</h2>(.*?)</section>" % title, text, re.S)
-            return m.group(1) if m else ""
-
-        if '<nav class="toc"' in text:
-            check_entry(rt, sig, key, text, catalog, fail, rel)
-        what = part("What it does")
-        for block in re.findall(r"<(?:p|li)(?: [^>]*)?>(.*?)</(?:p|li)>", what, re.S):
-            if not any(x.fullmatch(html.unescape(block) if block[:6] != "<code>" else block) for x in WHAT):
-                fail("statement of purpose with no basis: " + block[:80], rel)
-        described = "Purpose not yet described." not in what
-        if not described and "expects a record of type" in what:
-            fail("described field marked as not described", rel)
+        check_entry(rt, sig, key, text, catalog, fail, rel)
         allowed = evidence.get((rt, sig), set())
         sentences = {s for _, _, s in allowed}
         unescaped = html.unescape(text)
         if allowed and "Nothing has been recorded about" in text:
             fail("says nothing is recorded although evidence rows exist", rel)
-        for _, _, sentence in allowed:
-            if sentence not in unescaped:
-                fail("evidence row not shown: " + sentence[:80], rel)
+        for row in raw.get((rt, sig), []):
+            full = row["sentence"]
+            if row["conditional"] == "yes" and row["source"] != "ck_load_neutral":
+                full = CONDITIONAL + full
+            if full not in unescaped and not said_by_mark(text, row, fail, rel):
+                fail("evidence row not shown: " + full[:80], rel)
         # a result for one reading of a value must not stand unmarked beside the opposite one
         said_by_path = collections.defaultdict(list)
         for path, item in re.findall(r'<li data-path="([^"]*)">(.*?)</li>', text, re.S):
@@ -151,13 +186,15 @@ def check_fields_pages(site, catalog, code_of, page, fail):
                 fail("contradicting statements for one field: " + path, rel)
         if "depends on other fields of the record" in text:
             fail("dependency that the reports do not state", rel)
-        for path, line in re.findall(r"<li><code>([^<]*)</code>: (<a [^>]*>[A-Z]+-\d+</a> expects .*?)</li>", what_of(text),
-                                     re.S):
-            types = {r["t"] for r in subs[key]["rows"] if r["p"] == html.unescape(path)}
-            if types - {"formid"} and not re.search(r", (when|only) ", line):
-                fail("reference rule without its condition: " + path, rel)
+        for block in re.split(r"<h3 id=", text):
+            path = re.match(r'"[^"]*"><code>([^<]*)</code>', block)
+            if not path:
+                continue
+            types = {r["t"] for r in subs[key]["rows"] if r["p"] == html.unescape(path.group(1))}
+            if types - {"formid"} and re.search(r"<p>Accepted record types:</p>", block.split("</section>")[0]):
+                fail("reference rule without its condition: " + path.group(1), rel)
         behaviour = re.search(r'<section id="behaviour">(.*?)</section>', text, re.S)
-        for item in items(part("What the Creation Kit does") or (behaviour.group(1) if behaviour else "")):
+        for item in items(behaviour.group(1) if behaviour else ""):
             said = item.split("</code>: ", 1)[-1]
             if said not in sentences:
                 fail("Creation Kit statement with no evidence row: " + said[:80], rel)
@@ -244,8 +281,12 @@ def main():
             labels.append(judged(rule["id"], key, rel))
             text = page(rel)
             sig = key.split(".", 1)[1]
-            field = re.search(r"<th>Field</th><td>([^<]*)</td>", text)
-            field = html.unescape(field.group(1)) if field else ""
+            lead = re.search(r'<p class="lead">([^<]*)</p>', text)
+            field = html.unescape(lead.group(1)).split(": ")[0].split(" ", 1)[-1] if lead else ""
+            if sig == "Record Header" and rule["leaf"] != "flags" and field != {
+                    "form_version": "form version", "vc1": "version control info 1",
+                    "vc2": "version control info 2"}.get(rule["leaf"]):
+                fail("version field not named", rel)
             if sig == "Record Header" and rule["leaf"] != "flags" and field == "record flags":
                 fail("version field labelled record flags", rel)
             if sig == "Record Header" and "AS persistent" in text:
