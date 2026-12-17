@@ -111,9 +111,6 @@ def check_fields_pages(site, catalog, code_of, page, fail):
                 fail("contradicting statements for one field: " + path, rel)
         if "depends on other fields of the record" in text:
             fail("dependency that the reports do not state", rel)
-        # an inferred result comes from other records' tests, so it never names the field of this page
-        if "Inferred from tests" in text or any(source == "ck_inferred" for _, source, _ in allowed):
-            fail("inferred statement not recorded for this field", rel)
         for path, line in re.findall(r"<li><code>([^<]*)</code>: (<a [^>]*>[A-Z]+-\d+</a> expects .*?)</li>", what_of(text),
                                      re.S):
             types = {r["t"] for r in subs[key]["rows"] if r["p"] == html.unescape(path)}
@@ -148,6 +145,11 @@ def main():
     for r in read("evidence_public.csv"):
         rows[(r["rule_id"], r["key"])].append(r)
     bad, seen, counts = [], set(), collections.Counter()
+    # an inferred result comes from other records' tests, so it never names the record and field it is filed under
+    for name in ("evidence_public.csv", "field_evidence_public.csv"):
+        for r in read(name):
+            if r["source"] == "ck_inferred" or r["sentence"].startswith("Inferred"):
+                bad.append(("inferred evidence row: " + r["sentence"][:60], name))
 
     def fail(what, page):
         bad.append((what, page))
@@ -231,6 +233,8 @@ def main():
             text = page(rel)
             if rel not in seen and 'data-effect="' in text:
                 fail("effect label on a page no evidence check covers", rel)
+            if "Inferred from tests" in text:
+                fail("inferred statement not recorded for this field", rel)
             if GENERIC in text:
                 fail("generic count consequence", rel)
             if re.search(r"it must (the|a) number", text):
