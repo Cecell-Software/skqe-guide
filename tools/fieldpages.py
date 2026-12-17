@@ -385,8 +385,8 @@ class Fields:
             parts.append(bullets(list(dict.fromkeys(targets))))
         count = len({r["id"] for r, _ in self.checks.get(key, [])})
         if count:
-            parts.append(para("%d check%s of SkQE constrain%s it; see Checks on this field." %
-                              (count, "" if count == 1 else "s", "s" if count == 1 else "")))
+            parts.append('<p>%d check%s of SkQE constrain%s it; see <a href="#checks-on-this-field">Checks on this field</a>.</p>' %
+                         (count, "" if count == 1 else "s", "s" if count == 1 else ""))
         described = (sig == "Record Header" or bool(targets)
                      or bool(display and display != sig and not NOT_A_NAME.match(display)))
         if not described:
@@ -624,7 +624,7 @@ class Fields:
             parts.append(bullets(items))
         if not parts:
             parts.append(para("No check of SkQE names this field."))
-        return section("Checks on this field", *parts)
+        return section("Checks on this field", *parts).replace("<h2>", '<h2 id="checks-on-this-field">', 1)
 
     def read_section(self, key):
         rt, sig = key.split(".", 1)

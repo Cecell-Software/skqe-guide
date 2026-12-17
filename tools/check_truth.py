@@ -37,7 +37,7 @@ WHAT = [re.compile(x, re.S) for x in (
     r"SkQE's catalog names this subrecord \"[^\"]*\"\.", r"SkQE's catalog has no name for this subrecord\.",
     r"The 24 bytes in front of every record: .*",
     r"It holds references to other records \(FormIDs\) in: [^<]*\.",
-    r"\d+ checks? of SkQE constrains? it; see Checks on this field\.", r"Purpose not yet described\.",
+    r"\d+ checks? of SkQE constrains? it; see <a href=\"#checks-on-this-field\">Checks on this field</a>\.", r"Purpose not yet described\.",
     r"<code>[^<]*</code>: <a [^>]*>[A-Z]+-\d+</a> expects a record of type [A-Z0-9_, ]+( and \d+ more)?(, (when|only) [^<]*)?\.")]
 def what_of(text):
     m = re.search(r"<section><h2>What it does</h2>(.*?)</section>", text, re.S)
