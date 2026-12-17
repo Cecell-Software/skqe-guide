@@ -11,6 +11,7 @@ PREFIX = "/skqe-guide/"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    disable_nagle_algorithm = True  # or every small answer waits about 40 ms on Linux
     protocol_version = "HTTP/1.1"   # one connection for many requests: thousands of pages do not use up ports
 
     def translate_path(self, path):
