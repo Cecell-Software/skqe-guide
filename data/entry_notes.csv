@@ -130,10 +130,10 @@ ARMO.MICO,The path of the male message icon image.
 ARMO.MIC2,The path of the female message icon image.
 ARMO.KSIZ,The number of keywords listed in KWDA.
 ARMO.KWDA,"The keywords on the armor. Scripts, perks and conditions can test for them."
-ARMO.MOD2,The file path of the male world model.
+ARMO.MOD2,The file path of the male model.
 ARMO.MO2T,Model information for the model in MOD2: lists of file and folder name hashes.
 ARMO.MO2S,Alternate textures for the model in MOD2: which texture set replaces the textures of which named shape.
-ARMO.MOD4,The file path of the female world model.
+ARMO.MOD4,The file path of the female model.
 ARMO.MO4T,Model information for the model in MOD4: lists of file and folder name hashes.
 ARMO.MO4S,Alternate textures for the model in MOD4: which texture set replaces the textures of which named shape.
 ARMO.MODL,An armor addon (ARMA) used by this armor. The addons hold the models shown when the armor is worn.
