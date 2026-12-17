@@ -1,5 +1,6 @@
-"""Fail when a built site says something twice, leaves a FormID value without its record types, or states what
-the five base masters contradict without saying so.
+"""Fail when a built site says something twice, leaves a FormID value without its record types, says no record
+type is recorded where the catalogue or the Creation Kit survey has one, or states what the five base masters
+contradict without saying so.
 
 usage: python tools/check_pages.py [--site site]
            [--released-db <db> --released-skqe <skqe.exe> --skqe-w <skqe-w.exe> --data <game Data>]
@@ -20,6 +21,8 @@ import basecount
 
 ROOT = basecount.ROOT
 MAIN = re.compile(r"<main>(.*?)</main>", re.S)
+UNRESTRICTED = "records no restriction on the record type"
+PLACED = ("ACHR", "PARW", "PBAR", "PBEA", "PCON", "PFLA", "PGRE", "PHZD", "PMIS", "REFR")
 BLOCK_TAGS = re.compile(r"</?(?:p|li|ul|ol|h[1-6]|div|section|nav|tr|details|summary)\b[^>]*>")
 TARGETS = re.compile(r'<ul class="types wide targets">(.*?)</ul>', re.S)
 
@@ -61,6 +64,30 @@ class Check:
         with open(os.path.join(ROOT, "data", "record_names.csv"), encoding="utf-8", newline="") as f:
             self.names = {r["record_type"]: r["name"] for r in csv.DictReader(f)}
 
+        with open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8") as f:
+            catalog = json.load(f)
+        # what the catalogue records: (subrecord key, path) -> record types, from SkQE's editor ...
+        self.described = {tuple(k.split("|", 1)): set(v) for k, v in self.data["targets"].items()}
+        # ... and from its checks (the values they restrict, by name)
+        self.restricted = collections.defaultdict(set)
+        for rule in catalog["rules"]:
+            found = re.findall(r"target_type\(v\)[^}]*?(?:in \{([^}]*)\}|== '([A-Z0-9_]{4})')", rule["expr"])
+            if rule["status"] == "off" or not found:
+                continue
+            for place in rule["places"]:
+                for name in place["fields"]:
+                    self.restricted[(place["key"], name)].update(
+                        re.findall(r"[A-Z0-9_]{4}", "".join(a or b for a, b in found)))
+        with open(os.path.join(ROOT, "data", "check_targets.csv"), encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                self.restricted[(r["key"], r["path"])].update(r["types"].split())
+        # what the Creation Kit survey has, where the catalogue has nothing
+        self.survey = collections.defaultdict(list)
+        with open(os.path.join(ROOT, "data", "field_evidence_public.csv"), encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                if r["source"] == "ck_types":
+                    self.survey[(r["record_type"] + "." + r["sig"], r["path"])].append(r)
+
     def fail(self, kind, page, what):
         self.bad[kind].append((page, what))
 
@@ -92,10 +119,74 @@ class Check:
             listed.update(html.unescape(found).split(" "))
         for path in dict.fromkeys(paths):
             said = blocks.get(path, "")
-            if path not in listed and not re.search(r"Accepted record types|any record type|types-by-function", said):
+            if path not in listed and not re.search(r'Accepted record types|class="ck-types"|types-by-function|'
+                                                    r'class="types-any"', said):
                 self.fail("formid without accepted types", rel, path)
             if said and "Accepted record types" in said and path in listed:
-                self.fail("formid without accepted types", rel, "listed and any: " + path)
+                self.fail("formid without accepted types", rel, "listed and unrestricted: " + path)
+
+    def any_statements(self, key, text, rel):
+        """"Records no restriction" and the Creation Kit's types, against the catalogue and the survey."""
+        if "any record type" in plain(text):
+            self.fail("any record type claimed", rel, "")
+        blocks = dict(basecount.valid_blocks(text))
+        unrestricted, other = [], []
+        for found in re.findall(r'<p class="types-any" data-paths="([^"]*)"', text):
+            unrestricted.extend(html.unescape(found).split(" "))
+        for path, block in blocks.items():
+            if "In other cases: SkQE " + UNRESTRICTED in plain(block):
+                other.append(path)
+        shown_path = lambda p: basecount.shown(p)
+        rows = {shown_path(p): (p, found) for (k, p), found in self.survey.items() if k == key}
+        for path in unrestricted:
+            if (key, path) in self.described or (key, path) in self.restricted:
+                self.fail("no restriction said, the catalogue has one", rel, path)
+        for path in unrestricted + other:
+            if path in rows:
+                self.fail("no restriction said, the Creation Kit survey has one", rel, path)
+        for path, (raw, found) in rows.items():
+            if (key, raw) in self.described:
+                continue
+            block = blocks.get(path, "")
+            listed = [set(plain(x).split(" - ")[0] for x in re.findall(r"<li>(.*?)</li>", one))
+                      for one in TARGETS.findall(block)]
+            for row in found:
+                if 'class="types wide targets"' in block and "Accepted record types" in block \
+                        and 'class="ck-types"' not in block:
+                    continue        # SkQE's own list stands there
+                if row["sentence"] not in plain(block):
+                    self.fail("Creation Kit record types not stated", rel, path)
+                elif set(row["types"].split()) not in listed:
+                    self.fail("Creation Kit record types listed wrongly", rel, path)
+
+    def not_flags(self, key, text, rel):
+        for of, path in basecount.NOT_FLAGS:
+            if of == key:
+                said = plain(dict(basecount.valid_blocks(text)).get(path, ""))
+                if "Flag bits:" in said or "No name is known for bit" in said or "weight meshes" not in said:
+                    self.fail("count shown as flags", rel, path)
+
+    def height_rule(self, key, text, rel):
+        """Z -30000: the load warning and the community convention, each under its own name."""
+        rt, sig = key.split(".", 1)
+        blocks = dict(basecount.valid_blocks(text))
+        if rt in PLACED and sig == "DATA":
+            said = plain(blocks.get("DATA.pos_z", ""))
+            for want in ("Creation Kit load warning: a value of -30000 or less, for a reference in an exterior or "
+                         "interior cell", "Modding community convention: ", "moved down to Z -30000"):
+                if want not in said:
+                    self.fail("height rule", rel, want[:60])
+            for path in ("DATA.pos_x", "DATA.pos_y"):
+                if "interior cell" not in plain(blocks.get(path, "")):
+                    self.fail("height rule", rel, path + ": indoors only not said")
+        if key == "NAVM.NVNM":
+            said = plain(blocks.get("NVNM.vertices[n].z", ""))
+            for want in ("Modding community convention: ", "moved down to Z -30000",
+                         "No warning at -30000 has been found"):
+                if want not in said:
+                    self.fail("height rule", rel, want[:60])
+            if re.search(r"warning[^.]*-30000 or less", said):
+                self.fail("height rule", rel, "a navmesh warning at -30000 is claimed")
 
     def refers(self, key, text, rel):
         """A record type that a field lists says the field refers to it."""
@@ -119,6 +210,10 @@ class Check:
         if sig != "Record Header":
             self.formid_values(key, text, rel)
         self.refers(key, text, rel)
+        if sig != "Record Header":
+            self.any_statements(key, text, rel)
+        self.height_rule(key, text, rel)
+        self.not_flags(key, text, rel)
         blocks = basecount.valid_blocks(text)
         headed = {p for p, _ in blocks if p}
         for path, block in blocks:
@@ -156,6 +251,9 @@ class Check:
             self.fail("note on the wrong value", rel, "CTDA.reference")
 
     def every_page(self, rel, text):
+        m_ = re.match(r"fields/([^/]+)/index\.html$", rel)
+        if m_ and '<p class="note">A record type.</p>' in text and '<section id="references">' not in text:
+            self.fail("record page without References", rel, m_.group(1))
         main = MAIN.search(text)
         main = main.group(1) if main else ""
         if re.search(r"Nothing has been recorded about|No test result for this record type|"
@@ -218,18 +316,21 @@ class Check:
             if rule["status"] != "off" and rule["kind"] != "persistence":
                 for place in rule["places"]:
                     on_field[place["key"]].add(rule["id"])
+        references = database.references()
         for key, sub in sorted(database.data["subs"].items()):
             rt, sig = key.split(".", 1)
             text = basecount.field_page(self.site, key)
+            self.base_references(references, key, text, "fields/%s/%s/index.html" % (rt, basecount.slug(sig)))
             rel = "fields/%s/%s/index.html" % (rt, basecount.slug(sig))
             self.limits(database, key, text, rel)
             self.bits(database, key, sub, text, rel)
+            self.counts(database, key, text, rel)
             self.present(presence, key, text, rel)
             for rule in sorted(on_field.get(key, ())):
                 n = findings.get("%s|%s|%s" % (rule, rt, sig), 0)
                 if n > basecount.FEW and not re.search(
-                        r'<p class="base">SkQE\'s check <a [^>]*>%s</a> reports %s ' % (code_of[rule], format(n, ",")),
-                        text):
+                        r'<p class="base">(?:SkQE\'s check <a [^>]*>%s</a> reports %s |In the five base masters, %s of )'
+                        % (code_of[rule], format(n, ","), format(n, ",")), text):
                     self.fail("check the base masters break", rel, "%s: %d" % (code_of[rule], n))
         for rt in sorted({k.split(".")[0] for k in database.data["subs"]}):
             rel = "fields/%s/index.html" % rt
@@ -241,6 +342,36 @@ class Check:
                 if found and cells[3] == "yes" and found[0] > basecount.FEW:
                     self.fail("always present", rel, "%s: %d of %d lack it" % (sig, found[0], found[1]))
 
+    def base_references(self, references, key, text, rel):
+        """What a page says the base masters name in a FormID value is what they do name."""
+        for path, block in basecount.valid_blocks(text):
+            found = references.get("%s|%s" % (key, path), {})
+            listed = set()
+            for one in TARGETS.findall(block):
+                listed.update(plain(x).split(" - ")[0] for x in re.findall(r"<li>(.*?)</li>", one))
+            for sentence in re.findall(r'<p class="base-refs">(.*?)</p>', block):
+                said = dict((t, int(n.replace(",", ""))) for t, n in
+                            re.findall(r"([A-Z0-9_]{4}) \(([\d,]+)\)", plain(sentence)))
+                want = {t: n for t, n in found.items() if "outside that list" not in sentence or t not in listed}
+                if said != want:
+                    self.fail("base master record types wrong", rel, "%s: %s, the masters: %s" % (path, said, want))
+            if 'class="ck-types"' in block and "When this value is" not in plain(block) \
+                    and set(found) - listed and "outside that list" not in block:
+                self.fail("survey and base masters disagree, not said", rel,
+                          "%s: %s" % (path, sorted(set(found) - listed)))
+
+    def counts(self, database, key, text, rel):
+        """Bytes that are counts, not flags: no flag list, and the base masters' values as counted here."""
+        blocks = dict(basecount.valid_blocks(text))
+        for of, path in basecount.NOT_FLAGS:
+            if of != key:
+                continue
+            said = plain(blocks.get(path, ""))
+            want = ", ".join("%s in %s records" % (v, format(n, ","))
+                             for v, n in sorted(database.values_of(key, path).items()))
+            if "In the five base masters: %s." % want not in said:
+                self.fail("count of values wrong", rel, "%s: %s" % (path, want))
+
     def limits(self, database, key, text, rel):
         for path, block in basecount.valid_blocks(text):
             for _, words in basecount.stated_limits(block):
@@ -250,7 +381,8 @@ class Check:
                         continue
                     said = "%s of %s stored values" % (format(found["outside"], ","), format(found["total"], ","))
                     notes = [plain(x) for x in re.findall(r'<p class="base">(.*?)</p>', block, re.S)]
-                    if not any(n.startswith("In the five base masters, " + said) and one in n for n in notes):
+                    # two wordings of one range share their count, which is given once
+                    if not any(n.startswith("In the five base masters, " + said) for n in notes):
                         self.fail("limit the base masters break", rel, "%s %s: %s" % (path, one, said))
 
     def bits(self, database, key, sub, text, rel):

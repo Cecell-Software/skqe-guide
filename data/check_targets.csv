@@ -1,0 +1,7 @@
+key,path,types,rule
+NAVI.NVPP,NVPP.road_markers[n].navmesh,NAVM,C-NAVM-053
+NAVI.NVPP,NVPP.paths[n].navmeshes[n],NAVM,C-NAVM-053
+NAVI.NVMI,NVMI.navmesh,NAVM,C-NAVM-040
+NAVI.NVSI,NVSI[n],NAVM,C-NAVM-034
+NAVM.NVNM,NVNM.edge_links[n].navmesh,NAVM,C-NAVM-024
+REFR.XNDP,XNDP.navmesh,NAVM,C-NAVM-033

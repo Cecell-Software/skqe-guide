@@ -16,14 +16,17 @@ LOAD = re.compile(r"(?P<lead>.*?)When the Creation Kit 1\.7\.99 loads a plugin, 
                   r"of this field\. (?:Recorded limits of its load test: %s\. A value outside them is reported or "
                   r"changed\.|The values it takes without doing so are %s\.)$"
                   % (RANGE, re.sub(r"\?P<(\w+)>", r"?P<\g<1>2>", RANGE)))
-WINDOW = re.compile(r"(?P<lead>.*?)The Creation Kit's editing window for this record takes values %s "
-                    r"\(as stored in the plugin\)(?P<tail> and [a-z ]+ outside it)?\.$" % RANGE)
+WINDOW = re.compile(r"(?P<lead>.*?)The Creation Kit's editing window for this record takes values %s"
+                    r"(?P<off>, or -1 \(none\))? \((?P<how>as stored in the plugin|in the units SkQE shows: [^()]*"
+                    r"|as angles; the plugin stores radians|radians as stored; [^()]*|as stored in the plugin: [^()]*)\)"
+                    r"(?P<tail> and [a-z ]+ outside it)?\.(?: Its entry [^.]*\.| With its box off[^.]*\.)?$"
+                    % RANGE)
 # the load warnings that keep the value: a range for references of interior cells, or a lower bound
 WARNS_INSIDE = re.compile(r"(?P<lead>.*?)When the Creation Kit 1\.7\.99 loads a plugin, it logs a warning for a reference "
                           r"in an interior cell with this value outside (?P<lo>%s) to (?P<hi>%s); the value is kept\.$"
                           % (NUM, NUM))
 WARNS_LOW = re.compile(r"(?P<lead>.*?)When the Creation Kit 1\.7\.99 loads a plugin, it logs a warning for a value of "
-                       r"(?P<low>%s) or less; the value is kept\.$" % NUM)
+                       r"(?P<low>%s) or less, for a reference in an exterior or interior cell; the value is kept\.$" % NUM)
 ENUM_SET = re.compile(r"^v in \{([\d, ]+)\}$")
 
 
@@ -110,6 +113,10 @@ def of_evidence(row):
                 " and does not accept an entry outside it": ", which does not accept an entry outside them",
                 None: ""}[groups["tail"]]
         who = "the Creation Kit's editing window" + tail
+        if groups["how"] != "as stored in the plugin":
+            who += " (%s)" % groups["how"]
+        if groups["off"]:
+            found = found[0], "-1 (none) or " + found[1]
     conditions = []
     if row["conditional"] == "yes":
         conditions.append("in some records, depending on other values or settings")

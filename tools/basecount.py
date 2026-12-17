@@ -14,13 +14,15 @@ MASTERS = ["Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Drag
 FEW = 5             # a statement the base masters break in more records than this says so
 NUM = r"-?\d+(?:\.\d+)?(?:e-?\d+)?"
 INTERVALS = [
-    (re.compile(r"^(?:-1 \(also written 0xFFFFFFFF\) or )?from (%s) to (%s)$" % (NUM, NUM)),
+    (re.compile(r"^(?:-1 \((?:also written 0xFFFFFFFF|none)\) or )?from (%s) to (%s)$" % (NUM, NUM)),
      lambda m: (float(m.group(1)), float(m.group(2)), False)),
     (re.compile(r"^(%s) or more$" % NUM), lambda m: (float(m.group(1)), None, False)),
     (re.compile(r"^(%s) or less$" % NUM), lambda m: (None, float(m.group(1)), False)),
     (re.compile(r"^above (%s)$" % NUM), lambda m: (float(m.group(1)), None, True)),
 ]
 PLACED = ("REFR", "ACHR", "PARW", "PBAR", "PBEA", "PCON", "PFLA", "PGRE", "PHZD", "PMIS")
+# bytes SkQE's catalog links to a flag list although they hold a number: (subrecord, path)
+NOT_FLAGS = (("ARMA.DNAM", "DNAM.weight_slider_male"), ("ARMA.DNAM", "DNAM.weight_slider_female"))
 # a value that is read another way in some records: (record type, path) -> (the other column, its bit)
 OTHER_READING = {("BOOK", "DATA.teaches"): ("data_flags", 4)}
 
@@ -82,8 +84,9 @@ class Database:
         self.db = sqlite3.connect("file:%s?mode=ro" % path.replace("\\", "/"), uri=True)
         self.data = data or fields_data()
         names = [r[0] for r in self.db.execute("select name from plugins order by plugin_no")]
-        if names[:5] != MASTERS:
-            raise SystemExit("the database must hold the five base masters first and nothing after them: %s" % names)
+        # SkyrimSE.exe: the forms the game itself defines, which skqe adds to every database
+        if [n for n in names if n != "SkyrimSE.exe"] != MASTERS:
+            raise SystemExit("the database must hold the five base masters and no other plugin: %s" % names)
         self.cache = {}
 
     def column(self, key, path):
@@ -101,6 +104,8 @@ class Database:
         None when the range or the value cannot be counted."""
         rt = key.split(".", 1)[0]
         span, column = interval(words), self.column(key, path)
+        if span is not None and column is None and "[n]" in path:
+            return self.outside_list(key, path, words)
         only = ""
         if path == "Record Header.form_version" and rt != "TES4":
             column, only = ("forms", "form_version"), " and t.plugin_no < 5 and t.type = '%s'" % rt
@@ -109,10 +114,11 @@ class Database:
         lo, hi, strict = span
         table, name = column
         bad = []
+        # a stored float32 is the nearest one to the limit, which may lie a little beyond it
         if lo is not None:
-            bad.append('t."%s" %s %r' % (name, "<=" if strict else "<", lo))
+            bad.append('t."%s" %s %r' % (name, "<=" if strict else "<", lo if strict else lo - abs(lo) * 1e-6))
         if hi is not None:
-            bad.append('t."%s" > %r' % (name, hi))
+            bad.append('t."%s" > %r' % (name, hi + abs(hi) * 1e-6))
         if words.startswith("-1 ("):
             bad = ['(%s) and t."%s" not in (-1, 4294967295)' % (" or ".join(bad), name)]
         where = 't."%s" is not null and typeof(t."%s") in (\'integer\', \'real\')' % (name, name)
@@ -133,7 +139,69 @@ class Database:
             out["total"] = out["exterior"][1] + out["interior"][1]
             return out
         total, n = self.db.execute("select %s from %s where %s" % (count, source, where)).fetchone()
-        return {"outside": n, "total": total}
+        out = {"outside": n, "total": total}
+        if n:
+            low, high = self.db.execute('select min(t."%s"), max(t."%s") from %s where %s and (%s)'
+                                        % (name, name, source, where, " or ".join(bad))).fetchone()
+            if low == high:
+                out["one"] = low
+        return out
+
+    def outside_list(self, key, path, words):
+        """outside() for a value inside a list, which the database holds as JSON in one column."""
+        lo, hi, strict = interval(words)
+        head, _, rest = path.partition("[n]")
+        column = self.column(key, head)
+        if column is None or "[n]" in rest:
+            return None
+        table, name = column
+        total, bad = 0, []
+        for (text,) in self.db.execute('select "%s" from "%s" where "%s" is not null' % (name, table, name)):
+            for item in json.loads(text):
+                value = item.get(rest[1:]) if rest else item
+                if not isinstance(value, (int, float)):
+                    continue
+                total += 1
+                if words.startswith("-1 (") and value == -1:
+                    continue
+                if ((lo is not None and (value <= lo if strict else value < lo - abs(lo) * 1e-6))
+                        or (hi is not None and value > hi + abs(hi) * 1e-6)):
+                    bad.append(value)
+        out = {"outside": len(bad), "total": total}
+        if bad and min(bad) == max(bad):
+            out["one"] = bad[0]
+        return out
+
+    def values_of(self, key, path):
+        """{stored value: number of records} of one value in the five base masters."""
+        table, name = self.column(key, path)
+        return {str(v): n for v, n in self.db.execute(
+            'select "%s", count(*) from "%s" where "%s" is not null group by 1' % (name, table, name))}
+
+    def references(self):
+        """"RT.SIG|path" -> {record type: number of references} in the five base masters. Where the database does
+        not tell which of several values of a path a reference came from, the path is left empty."""
+        flat = lambda p: re.sub(r"\[[^\]]*\]", "", p)
+        paths = collections.defaultdict(list)       # (record type, path without indexes) -> [(sig, path)]
+        for key, sub in self.data["subs"].items():
+            rt, sig = key.split(".", 1)
+            if sig == "Record Header":
+                continue
+            if sig == "VMAD":
+                paths[(rt, "VMAD")].append((sig, ""))
+                continue
+            for p in dict.fromkeys(r["p"] for r in sub["rows"] if r["t"] == "formid" and r["p"]):
+                paths[(rt, flat(p))].append((sig, p))
+        out = collections.defaultdict(collections.Counter)
+        for rt, path, target, n in self.db.execute(
+                "select p.type, p.path, t.type, count(*) from form_refs r join ref_paths p on p.path_id = r.path_id "
+                "join forms t on t.form_key = r.ref_key and t.is_winner = 1 where r.plugin_no < 5 group by 1, 2, 3"):
+            found = paths.get((rt, flat(path)), [])
+            sigs = dict.fromkeys(sig for sig, _ in found)
+            for sig in sigs:
+                own = [p for s, p in found if s == sig]
+                out["%s.%s|%s" % (rt, sig, own[0] if len(own) == 1 else "")][target] += n
+        return {k: dict(v) for k, v in out.items()}
 
     def bits_set(self, key, path, width):
         """{bit: number of values that set it}, or None when the database has no column for the value."""

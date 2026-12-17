@@ -43,7 +43,9 @@ def main():
     presence, records = basecount.presence(a.released_skqe, a.data, database)
     print(len(presence), "subrecords counted", flush=True)
     findings = basecount.check_findings(a.skqe_w, a.data)
-    out = {"limits": limits, "bits": bits, "presence": presence, "records": records, "findings": findings}
+    out = {"limits": limits, "bits": bits, "presence": presence, "records": records, "findings": findings,
+           "refs": database.references(),
+           "values": {"%s|%s" % x: database.values_of(*x) for x in basecount.NOT_FLAGS}}
     with open(os.path.join(basecount.ROOT, "data", "base_masters.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
         f.write("\n")

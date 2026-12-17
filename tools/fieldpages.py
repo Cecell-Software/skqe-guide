@@ -25,9 +25,18 @@ CHECK_NAMES.update({"S-SHARED-055": ("enum", "vmad_script_status"), "S-SHARED-05
                     "S-SHARED-057": ("enum", "vmad_property_type"), "S-SHARED-058": ("enum", "vmad_property_type"),
                     "B-IMAD-059": ("enum", "imad_dnam_mode")})
 CHECK_NAMES.update({"S-SHARED-%03d" % n: ("flag", "vmad_object_handle_flags") for n in range(63, 73)})
+# ARMA DNAM bytes 2 and 3: the Creation Kit's counting code, and the game's copy of it
+WEIGHT_MESHES = ("A count, not flag bits: the number of weight meshes (_0, _1 and so on) of the %s model, so 2 "
+                 "means two weight meshes. The Creation Kit counts the model files again when its window for this "
+                 "record is accepted, and stores the count. The game counts the files too, and tests whether the "
+                 "count is above 1.")
 FIELD_NOTES = {
     ("CELL.XCLC", "XCLC.land_flags"): 'The Creation Kit\'s Cell window has four "Force Hide Land" boxes, Quad 1 to '
                                       "Quad 4; which bit is which box is not established.",
+    ("ARMA.DNAM", "DNAM.weight_slider_male"): WEIGHT_MESHES % "male",
+    ("ARMA.DNAM", "DNAM.weight_slider_female"): WEIGHT_MESHES % "female",
+    ("REFR.Record Header", "Record Header.flags"): "SkQE's list achr_head, for placed actors, names bit 15 Visible "
+                                                   "When Distant. The list for placed objects does not name it.",
 }
 NOT_A_NAME = re.compile(r"^(unknown|unused|data|flags|marker)\b", re.I)
 FORM_SQL = ("(SELECT name FROM plugins WHERE plugin_no = c.form_key >> 24) || ':' ||\n"
@@ -87,7 +96,7 @@ class Fields:
             self.types[rt].append(sig)
         self.codes = codes
         base = os.path.join(ROOT, "data", "base_masters.json")
-        self.base = {"presence": {}, "records": {}, "findings": {}, "limits": {}, "bits": {}}
+        self.base = {"presence": {}, "records": {}, "findings": {}, "limits": {}, "bits": {}, "refs": {}}
         if os.path.exists(base):        # absent only while tools/extract_base.py makes it
             with open(base, encoding="utf-8") as f:
                 self.base = json.load(f)
@@ -166,6 +175,8 @@ class Fields:
                 word, kind = "enum", column[2]
                 options = options or self.data["enums"][kind]
         link = self.value_link(key, row["p"])
+        if (key, row["p"]) in basecount.NOT_FLAGS:
+            return None, None, "", ""
         # XLOC's first byte is the lock level: the released database links its column to the flag list instead
         if link and integer and not options and (not word or (key, row["p"]) == ("REFR.XLOC", "XLOC[0]")):
             word, kind = link
@@ -493,6 +504,9 @@ class Fields:
                     body.append(para("The names SkQE gives the bits of a flag field."))
                     body.append(bit_table(values) if values else para("No bit has a name in this list."))
                     body.append(placeholder_note(values))
+                    if kind == "arma_dnam_weight_slider" or kind == "arma_dnam":
+                        body.append(para("The two bytes of ARMA DNAM that SkQE links to this list are not flags: each "
+                                         "is a count of weight meshes."))
                     body.append(self.extra_names(kind))
                 users = sorted(self.kind_users.get((word, kind), ()))
                 items = []

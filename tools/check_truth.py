@@ -66,6 +66,10 @@ def check_entry(rt, sig, key, text, catalog, fail, rel):
         described = json.load(f)["targets"] if not TARGETS_READ else TARGETS_READ
     TARGETS_READ.update(described)
     accepted = [set(v) for k, v in described.items() if k.split("|")[0] == key]
+    # the Creation Kit's types, where SkQE records none
+    accepted += [set(r["types"].split()) for r in read("field_evidence_public.csv")
+                 if r["source"] == "ck_types" and r["record_type"] + "." + r["sig"] == key]
+    accepted += [set(r["types"].split()) for r in read("check_targets.csv") if r["key"] == key]
     empty = set()
     for rule in catalog["rules"]:
         if rule["status"] == "off" or not any(p["key"] == key for p in rule["places"]):

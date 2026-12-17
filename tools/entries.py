@@ -13,7 +13,7 @@ from build import (ROOT, SKQE_W_RELEASE_NOTE, badge, code_block, esc, filled, na
                    table, type_label)
 from constructs import constructs
 import limits
-from fieldpages import (FIELD_NOTES, NEXT_RELEASE_NAMES, Fields, anchor, bits_of, display_words, evidence_line, field_url,
+from fieldpages import (FIELD_NOTES, INTEGERS, NEXT_RELEASE_NAMES, Fields, anchor, bits_of, display_words, evidence_line, field_url,
                         kind_slug, reference_condition, sentence_of, shown, sig_slug)
 
 RECORD_HEADER = ("The 24 bytes in front of every record: its type, data size, flags, FormID, version control bytes "
@@ -62,6 +62,14 @@ def target_sets(expr):
         return out
     return []
 
+
+# Z -30000 as the place to move things to: a habit of mod makers, kept apart from what any tool reports
+PLACED = ("ACHR", "PARW", "PBAR", "PBEA", "PCON", "PFLA", "PGRE", "PHZD", "PMIS", "REFR")
+CONVENTION = ("Modding community convention: a disabled object, or a navmesh that cannot be deleted, is moved down "
+              "to Z -30000. This is a habit of mod makers, not a limit of the plugin format.")
+CONVENTIONS = {(rt + ".DATA", "DATA.pos_z"): CONVENTION + " At exactly -30000 the load warning above applies."
+               for rt in PLACED}
+CONVENTIONS[("NAVM.NVNM", "NVNM.vertices[n].z")] = CONVENTION + " For navmesh vertices it is the convention alone."
 
 # one line per kind of check, for the Errors tables: what is wrong, not what would be right
 ERROR_WORDS = {
@@ -134,6 +142,9 @@ class Encyclopedia(Fields):
         self.persistence = catalog["persistence"]
         self.names = record_names()
         self.notes = {r["key"]: r["text"] for r in read("entry_notes.csv")}
+        # checks written as code that name the record type a value must have
+        self.check_targets = {(r["key"], r["path"]): (r["types"].split(), r["rule"])
+                              for r in read("check_targets.csv")}
         self.limit_notes = {(r["key"], r["path"]): r["text"] for r in read("limit_notes.csv")}
         self.patterns = load("data", "patterns.json")
         self.examples = load("data", "pattern_examples.json")
@@ -341,7 +352,9 @@ class Encyclopedia(Fields):
         ranges, texts, choices, spare = [], [], [], []
         for rule, place, sentence, *_ in found:
             own = self.range_of(rule, place, unsigned, named)
-            if own:
+            if own and self.says_nothing(key, path, own[0]):
+                sentence = ""
+            elif own:
                 besides = " (which %s)" % esc(own[2]) if own[2] else ""
                 entry = (own[0], own[1], "check " + self.check_link(rule, place, up) + besides, None)
                 if named and rule["kind"] == "enum":
@@ -366,6 +379,15 @@ class Encyclopedia(Fields):
             texts += [x for x in spare if x]
         return ranges, texts, said
 
+    def says_nothing(self, key, path, span):
+        """True when a range is all that the value's type can hold anyway."""
+        whole = {INTEGERS.get(r["t"]) for r in self.leaves(key).get(path, [])}
+        if len(whole) != 1 or None in whole:
+            return False
+        low, high = whole.pop()
+        lo, hi = span[0]
+        return (lo is None or lo <= low) and (hi is None or hi >= high) and (lo, hi) != (None, None)
+
     def range_of(self, rule, place, unsigned, named):
         if place.get("when"):
             return None
@@ -373,6 +395,18 @@ class Encyclopedia(Fields):
 
     def names_of(self, key, path):
         return any(options for options, _, _, _ in (self.lists(key, r) for r in self.leaves(key).get(path, [])))
+
+    def base_refs(self, key, path, up, listed=None):
+        """What the five base masters name in one FormID value: all of it, or what is outside a stated list."""
+        found = self.base.get("refs", {}).get("%s|%s" % (key, path)) or {}
+        types = sorted(t for t in found if listed is None or t not in listed)
+        if not types:
+            return ""
+        names = ", ".join("%s (%s)" % (self.type_ref(up, t, False), format(found[t], ",")) for t in types)
+        lead = ("In the five base masters this value refers to records of these types (number of references)"
+                if listed is None else
+                "In the five base masters this value also refers to records of types outside that list")
+        return '<p class="base-refs">%s: %s.</p>' % (lead, names)
 
     def base_note(self, key, path, words):
         """What the five base masters hold that is outside a stated range."""
@@ -387,6 +421,10 @@ class Encyclopedia(Fields):
             text += ": %s of %s in exterior cells and %s of %s in interior cells" % (
                 number(found["exterior"][0]), number(found["exterior"][1]),
                 number(found["interior"][0]), number(found["interior"][1]))
+        if "one" in found:
+            value = ('the largest float, the "none" marker' if found["one"] > 3.4e38 else
+                     "exactly %g" % found["one"])
+            text += "; all %s of them are %s" % (number(found["outside"]), value)
         return '<p class="base">%s.</p>' % esc(text)
 
     def finding_notes(self, key, found, up):
@@ -419,8 +457,19 @@ class Encyclopedia(Fields):
             said.extend(own)
             lists = list(dict.fromkeys(x[3] for x in found if x[3]))
             note = self.limit_notes.get((key, path))
-            notes = [n for n in dict.fromkeys(self.base_note(key, path, r[1]) for r in ranges) if n] if path else []
+            counted = {}
+            for r in ranges if path else []:
+                # two wordings of one range give the same count: it is said once
+                found_ = self.base["limits"].get("%s|%s|%s" % (key, path, r[1]))
+                text_ = self.base_note(key, path, r[1])
+                if text_:
+                    counted.setdefault((found_["outside"], found_["total"]), text_)
+            notes = list(counted.values())
             if note:
+                window = [r["sentence"] for r in rows
+                          if r["source"] in ("ck_dialog", "ck_load") and not r["conditional"]]
+                said.extend(window)
+                own = list(dict.fromkeys(own + window))
                 links = {x[0]["id"]: self.check_link(x[0], x[1], up) for x in found}
                 marks = " ".join(limits.mark(x) for x in own)
                 words = "|".join(dict.fromkeys(r[1] for r in ranges))
@@ -441,9 +490,14 @@ class Encyclopedia(Fields):
             entries = [e for x in found for e in x[4]]
             types, complete = self.type_lists(key, path, entries, said_empty, up)
             tail = types + self.finding_notes(key, found, up)
+
+            def told(part):
+                """A count the limit's own note gives is not given again for the check."""
+                counts = set(re.findall(r'<p class="base">In the five base masters, ([\d,]+) of', "".join(part)))
+                return [x for x in part if not any(' reports %s values of ' % n in x for n in counts)]
             # several values can stand behind one path: each is named, and their ranges are not joined
             if path is not None and not key.endswith(".VMAD"):
-                return one(path, found, rows) + tail, entries, complete
+                return told(one(path, found, rows) + tail), entries, complete
             groups = collections.OrderedDict()
             for x in found:
                 rule, place = x[0], x[1]
@@ -459,7 +513,22 @@ class Encyclopedia(Fields):
                 if what and part and not part[0].startswith('<p class="limit"'):
                     part.insert(0, para(what + ":"))
                 out += part
-            return list(dict.fromkeys(out + tail)), entries, complete
+            return told(list(dict.fromkeys(out + tail))), entries, complete
+
+        def survey_types(path, entries):
+            """What the Creation Kit was found to take where SkQE records no restriction."""
+            out = []
+            for row in (r for r in self.rows_of(key, path) if r["source"] == "ck_types"):
+                said.append(row["sentence"])
+                types = row["types"].split()
+                out.append('<p class="ck-types">%s%s</p>' % ("In other cases: " if entries else "",
+                                                             esc(row["sentence"])))
+                out.append('<ul class="types wide targets">%s</ul>'
+                           % "".join("<li>%s</li>" % self.type_ref(up, t) for t in types))
+                # a value with several readings holds more in the masters than the one the sentence is about
+                if not row["sentence"].startswith("When this value is"):
+                    out.append(self.base_refs(key, path, up, types))
+            return "\n".join(x for x in out if x)
 
         def other_types(path, entries, complete):
             """(what to say under the value, True when it may name a record of any type)."""
@@ -474,9 +543,18 @@ class Encyclopedia(Fields):
             if key.split(".", 1)[1] == "CTDA" and path.startswith("CTDA.param"):
                 return ('<p class="types-by-function">%s the accepted record types depend on the condition function '
                         'named in CTDA.func_idx.</p>' % ("In other cases" if entries else "As a FormID,")), False
+            if (key, path) in self.check_targets and not entries:
+                types, rule = self.check_targets[(key, path)]
+                link = next(self.check_link(x, p, up) for x, p in self.checks[key] if x["id"] == rule)
+                return ('<p>Accepted record types, as check %s has them:</p><ul class="types wide targets">%s</ul>'
+                        % (link, "".join("<li>%s</li>" % self.type_ref(up, t) for t in types))
+                        + self.base_refs(key, path, up, types)), False
+            survey = survey_types(path, entries)
+            if survey:
+                return survey, False
             if entries:
-                return '<p class="types-any">In other cases: any record type (SkQE lists no restriction).</p>', False
-            return "", True
+                return ('<p class="types-any">In other cases: SkQE records no restriction on the record type.</p>'), False
+            return self.base_refs(key, path, up), True
 
         parts = list(limits_of(None)[0])
         unlimited, anything = [], []
@@ -488,10 +566,16 @@ class Encyclopedia(Fields):
                               'list of condition functions</a>.</p>' % up)
             if (key, path) in FIELD_NOTES:
                 blocks.append(para(FIELD_NOTES[(key, path)], "note"))
+            found_values = self.base.get("values", {}).get("%s|%s" % (key, path))
+            if found_values:
+                blocks.append('<p class="base">In the five base masters: %s.</p>' % ", ".join(
+                    "%s in %s records" % (value, format(n, ",")) for value, n in sorted(found_values.items())))
             if any(self.value_link(key, r["p"]) for r in rows):
                 blocks.append(para(NEXT_RELEASE_NAMES, "note"))
             found, entries, complete = limits_of(path)
             blocks += found
+            if (key, path) in CONVENTIONS:
+                blocks.append('<p class="convention">%s</p>' % esc(CONVENTIONS[(key, path)]))
             text, any_type = other_types(path, entries, complete)
             if text:
                 blocks.append(text)
@@ -521,8 +605,8 @@ class Encyclopedia(Fields):
                         parts.append(evidence_line(e))
                         said.append(e["sentence"])
         if anything:
-            parts.append('<p class="types-any" data-paths="%s">A FormID of any record type is accepted in %s: SkQE '
-                         'lists no restriction there.</p>' % (
+            parts.append('<p class="types-any" data-paths="%s">SkQE records no restriction on the record type of '
+                         '%s.</p>' % (
                              esc(" ".join(shown(p) for p in anything)),
                              ", ".join("<code>%s</code>" % esc(shown(p)) for p in anything)))
         if unlimited and parts:
@@ -564,7 +648,7 @@ class Encyclopedia(Fields):
         lists = [p for p in self.lists_of(key) if p not in self.leaves(key)]
         for path in [""] + lists + list(self.leaves(key)):
             for e in self.evidence.get((key, path), []):
-                if e["source"] == "corpus" or e["sentence"] in said:
+                if e["source"] in ("corpus", "ck_types") or e["sentence"] in said:
                     continue
                 name = shown(path) if path else "The subrecord as a whole"
                 if path in lists:
@@ -591,8 +675,9 @@ class Encyclopedia(Fields):
             what = ERROR_WORDS[rule["kind"]]
             if sig == "Record Header" and rule["leaf"]:
                 where = "Record Header." + rule["leaf"]
-            if rule["kind"] == "persistence" and rule["id"] in self.persistence:
-                what = filled(self.persistence[rule["id"]]["why_short"]).rstrip(".")
+            if rule["kind"] == "persistence":
+                what = (filled(self.persistence[rule["id"]]["why_short"]).rstrip(".")
+                        if rule["id"] in self.persistence else rule["expect"])
             said.append((rule, place, badge(rule["tier"], rule["settled"]), "%s: %s" % (where, what)))
         texts = [(x[2], x[3]) for x in said]
         longer = []
@@ -656,7 +741,17 @@ class Encyclopedia(Fields):
         for name, types in self.data["targets"].items():
             rt, sig = name.split("|")[0].split(".", 1)
             out[(rt, sig)].update(types)
+        for (key, _), (types, _) in self.check_targets.items():
+            out[tuple(key.split(".", 1))].update(types)
+        for (key, _), rows in self.evidence.items():
+            for row in rows:
+                if row["source"] == "ck_types":
+                    out[tuple(key.split(".", 1))].update(row["types"].split())
         return out
+
+    def formid_sigs(self, rt):
+        return [s for s in self.types[rt] if s != "Record Header"
+                and any(r["t"] == "formid" for r in self.subs[rt + "." + s]["rows"])]
 
     def type_entry(self, site, rt, check_types):
         up = "../../"
@@ -683,7 +778,12 @@ class Encyclopedia(Fields):
                               "subs"))
 
         into, out = collections.defaultdict(set), collections.defaultdict(set)
-        for (other, sig), targets in self.references().items():
+        recorded = self.references()
+        used = collections.defaultdict(set)         # (record type, signature) -> types the base masters name there
+        for name, found in self.base.get("refs", {}).items():
+            used[tuple(name.split("|")[0].split(".", 1))].update(found)
+        for other, sig in set(recorded) | set(used):
+            targets = recorded.get((other, sig), set()) | used.get((other, sig), set())
             if rt in targets:
                 into[other].add(sig)
             if other == rt:
@@ -694,15 +794,30 @@ class Encyclopedia(Fields):
                                        ("Records it refers to", out, "Through its")):
             lines = []
             for other in sorted(found):
-                links = ", ".join(
-                    '<a href="%s%s">%s</a>' % (up, field_url(other if found is into else rt, s), esc(shown(s)))
-                    for s in sorted(found[other]))
+                links = []
+                for s in sorted(found[other]):
+                    pair = (other, s) if found is into else (rt, s)
+                    target = rt if found is into else other
+                    links.append('<a href="%s%s">%s</a>%s' % (
+                        up, field_url(pair[0], s), esc(shown(s)),
+                        "" if target in recorded.get(pair, ()) else " (base masters)"))
+                links = ", ".join(links)
                 lines.append("<tr><td>%s</td><td>%s</td></tr>" % (self.type_ref(up, other), links))
             if lines:
-                parts.append("<h3>%s</h3>\n%s" % (heading, table(["Record type", column], lines, "refs")))
-        if parts:
-            parts.append(para("Only fields whose accepted record types SkQE records are counted. A field that "
-                              "accepts a record of any type is not listed.", "note"))
+                body_ = table(["Record type", column], lines, "refs")
+            elif found is into:
+                body_ = para("No field is recorded as taking a %s record, and no reference in the five base masters "
+                             "points to one through a field." % rt)
+            elif self.formid_sigs(rt):
+                body_ = para("No record type is recorded for a FormID of %s, and the five base masters hold no "
+                             "reference from one." % rt)
+            else:
+                body_ = para("No field signature of %s holds a FormID." % rt)
+            parts.append("<h3>%s</h3>\n%s" % (heading, body_))
+        parts.append(para("A field counts when SkQE or the Creation Kit gives the record type for it, or when a "
+                          "reference in the five base masters goes through it; where only the base masters show it, "
+                          'the field is marked "(base masters)". A field without a recorded type and without such a '
+                          "reference is not listed.", "note"))
 
         facts = []
         total = self.counts.get(rt, [])
