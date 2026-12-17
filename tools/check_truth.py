@@ -111,8 +111,9 @@ def check_fields_pages(site, catalog, code_of, page, fail):
                 fail("contradicting statements for one field: " + path, rel)
         if "depends on other fields of the record" in text:
             fail("dependency that the reports do not state", rel)
-        if sig == "EDID" and "Inferred from tests of similar fields" in text:
-            fail("inferred editor ID statement", rel)
+        # an inferred result comes from other records' tests, so it never names the field of this page
+        if "Inferred from tests" in text or any(source == "ck_inferred" for _, source, _ in allowed):
+            fail("inferred statement not recorded for this field", rel)
         for path, line in re.findall(r"<li><code>([^<]*)</code>: (<a [^>]*>[A-Z]+-\d+</a> expects .*?)</li>", what_of(text),
                                      re.S):
             types = {r["t"] for r in subs[key]["rows"] if r["p"] == html.unescape(path)}

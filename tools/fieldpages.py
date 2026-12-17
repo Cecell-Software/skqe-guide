@@ -446,7 +446,7 @@ class Fields:
         if not items:
             if dialog:
                 text = "Only the editing window limits under Values are recorded for this field."
-            elif key.endswith(".EDID"):
+            elif key.endswith((".EDID", ".VMAD")):
                 text = ('No test result for this record type is stated here. See <a href="../../../about/index.html">'
                         'About</a> for behaviour inferred from similar fields.')
                 return section("What the Creation Kit does", "<p>%s</p>" % text)
