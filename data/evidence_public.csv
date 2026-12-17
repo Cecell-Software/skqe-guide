@@ -853,6 +853,10 @@ LOCATION_PARENT_CYCLE,,328,80,yes,confirmed,yes,A location that is its own paren
 LOCATION_PARENT_CYCLE,,how,80,no,,no,Read from the game's code.
 MASTER_MISSING,,328,80,yes,confirmed,yes,"The game does not activate a plugin whose master file is missing, and says nothing."
 MASTER_MISSING,,how,80,no,,no,Read from the game's code.
+ONAM_EXTRA,,game_code,80,yes,confirmed,yes,"When a cell loads, the game takes a master's temporary reference, LAND or navmesh only from the file named by the last ONAM entry for it. If that file holds no copy of the form, no copy is made: the reference is missing from the game. An entry for a persistent reference, another record type or a form no master holds has no effect."
+ONAM_EXTRA,,how,80,no,,no,Read from the game's code.
+ONAM_MISSING,,game_code,80,yes,confirmed,yes,"When a cell loads, the game uses a master-flagged plugin's copy of a master's temporary reference, LAND or navmesh only if that plugin's ONAM lists it. Otherwise the master's copy is used and the override is ignored."
+ONAM_MISSING,,how,80,no,,no,Read from the game's code.
 P-030,ACHR.Record Header,327,80,no,none,yes,"In a master this is tolerated: GetLinkedRef returns None while the target is unloaded, and the link works again when it loads."
 P-030,ACHR.Record Header,how,80,no,,no,Read from the code of the Creation Kit or the game.
 P-030,PARW.Record Header,327,80,no,none,yes,"In a master this is tolerated: GetLinkedRef returns None while the target is unloaded, and the link works again when it loads."
