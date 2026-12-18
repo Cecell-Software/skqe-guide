@@ -555,7 +555,7 @@
  ],
  "meta": {
   "released_db_schema": 19,
-  "skqe_commit": "38c3536"
+  "skqe_commit": "8c9a574"
  },
  "persistence": {
   "P-001": {
@@ -3354,6 +3354,36 @@
    "status": "expr",
    "tier": 2,
    "why": ""
+  },
+  {
+   "expect": "its bytes 3 and 4 must be zero",
+   "expr": "<bytes 3 and 4 of DNAM are zero>",
+   "from_game_code": false,
+   "from_index_reading": false,
+   "id": "A-ARMO-002",
+   "judged_by": "",
+   "kind": "truncation",
+   "leaf": "",
+   "merged": false,
+   "path": "",
+   "places": [
+    {
+     "columns": {},
+     "display": "Armor Rating",
+     "fields": [
+      "DNAM"
+     ],
+     "key": "ARMO.DNAM",
+     "leaf": []
+    }
+   ],
+   "reason": "",
+   "settled": false,
+   "severity": "warning",
+   "skip": "",
+   "status": "code",
+   "tier": 3,
+   "why": "The game and the Creation Kit read all 4 bytes of DNAM but use only the low 2 as the armor rating (x 100, at most 655.35), so a rating written as a 32-bit number is not the one the item gets."
   },
   {
    "expect": "it must use no flag bits outside 0x7",
@@ -114454,6 +114484,126 @@
    "status": "expr",
    "tier": 1,
    "why": ""
+  },
+  {
+   "expect": "a placed reference whose DATA position Z, or a navmesh vertex whose Z, is at or below -30000 is information only (a long-standing modding convention: a disabled object, or a navmesh that cannot be deleted, moved out of sight; not an error)",
+   "expr": "a position at or below z -30000 is information only",
+   "from_game_code": false,
+   "from_index_reading": false,
+   "id": "S-SHARED-199",
+   "judged_by": "",
+   "kind": "sentinel",
+   "leaf": "",
+   "merged": false,
+   "path": "",
+   "places": [
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "ACHR.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Geometry",
+     "fields": [
+      "NVNM"
+     ],
+     "key": "NAVM.NVNM",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "PARW.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "PBAR.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "PBEA.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "PCON.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "PFLA.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "PGRE.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "PHZD.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "PMIS.DATA",
+     "leaf": []
+    },
+    {
+     "columns": {},
+     "display": "Position/Rotation",
+     "fields": [
+      "DATA"
+     ],
+     "key": "REFR.DATA",
+     "leaf": []
+    }
+   ],
+   "reason": "",
+   "settled": false,
+   "severity": "info",
+   "skip": "",
+   "status": "code",
+   "tier": 1,
+   "why": "Modders move an object they disable, or a navmesh they cannot delete, to z -30000 or lower so it is out of sight; the game reads such a position like any other. Deleted records are not listed. A navmesh vertex whose x, y and z are all about 1.07e8 in size (z -1.07e8, the bytes CC CC CC CC read as a float) is reported apart as probable garbage: 7 navmeshes of Skyrim.esm have such vertices."
   },
   {
    "expect": "it must be from 0 to 2147483647",

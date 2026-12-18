@@ -70,6 +70,12 @@ CONVENTION = ("Modding community convention: a disabled object, or a navmesh tha
 CONVENTIONS = {(rt + ".DATA", "DATA.pos_z"): CONVENTION + " At exactly -30000 the load warning above applies."
                for rt in PLACED}
 CONVENTIONS[("NAVM.NVNM", "NVNM.vertices[n].z")] = CONVENTION + " For navmesh vertices it is the convention alone."
+# a check that concerns a value but judges its whole subrecord: (subrecord, value) -> (rule id, sentence, {} = link)
+CHECK_MENTIONS = {(rt + ".DATA", "DATA.pos_z"): ("S-SHARED-199", "Check {} lists such positions, information only.")
+                  for rt in PLACED}
+CHECK_MENTIONS[("NAVM.NVNM", "NVNM.vertices[n].z")] = CHECK_MENTIONS[("REFR.DATA", "DATA.pos_z")]
+CHECK_MENTIONS[("ARMO.DNAM", "DNAM.armor_rating")] = (
+    "A-ARMO-002", "Check {} reports an armor whose bytes 3 and 4 are not zero: the game uses only the low 2 bytes.")
 
 # one line per kind of check, for the Errors tables: what is wrong, not what would be right
 ERROR_WORDS = {
@@ -576,6 +582,10 @@ class Encyclopedia(Fields):
             blocks += found
             if (key, path) in CONVENTIONS:
                 blocks.append('<p class="convention">%s</p>' % esc(CONVENTIONS[(key, path)]))
+            if (key, path) in CHECK_MENTIONS:
+                rule_id, text = CHECK_MENTIONS[(key, path)]
+                link = next(self.check_link(x, p, up) for x, p in self.checks[key] if x["id"] == rule_id)
+                blocks.append('<p class="note">%s</p>' % esc(text).replace("{}", link))
             text, any_type = other_types(path, entries, complete)
             if text:
                 blocks.append(text)

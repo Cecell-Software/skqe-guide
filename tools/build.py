@@ -429,6 +429,18 @@ def dedupe(items):
     return list(dict.fromkeys(items))
 
 
+def code_notes():
+    """rule id -> [section html]: what a check reports and how to act on it, in words of its own."""
+    path = os.path.join(ROOT, "data", "code_notes.csv")
+    out = collections.defaultdict(lambda: collections.OrderedDict())
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                out[r["rule_id"]].setdefault(r["heading"], []).append(
+                    code_block(r["text"]) if r["kind"] == "code" else para(r["text"]))
+    return {k: [section(h, *parts) for h, parts in v.items()] for k, v in out.items()}
+
+
 def dangers_section(effect, dangers, effects, possible, tier, settled, note=""):
     parts = []
     if effect == "confirmed":
@@ -520,6 +532,7 @@ def build(out):
     effects = collections.Counter()
     counts = collections.Counter()
     by_old = {r["id"]: r for r in rules}
+    NOTES = code_notes()
 
     def code_page(rel, rule, place, code):
         """A code page keeps what is the check's own; the field's facts are on its entry."""
@@ -548,7 +561,7 @@ def build(out):
         body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(lead),
                 '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
                 % (badge(rule["tier"], rule["settled"]), effect_tag(effect), esc(rule["id"])),
-                section("What triggers it", *trigger), see_data(rule, place),
+                section("What triggers it", *trigger)] + NOTES.get(rule["id"], []) + [see_data(rule, place),
                 dangers_section(effect, dangers, effects_text, possible, rule["tier"], rule["settled"],
                                 not_master_note(persistence.get(rule["id"]))),
                 known_section(known) if known or not repeated else "", report(code, up)]
@@ -622,7 +635,7 @@ def build(out):
             body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(sentence(rule["expect"])),
                     '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
                     % (badge(rule["tier"], rule["settled"]), effect_tag(overall), esc(rule["id"])),
-                    section("What triggers it", *trigger_parts(rule, {}, persistence)),
+                    section("What triggers it", *trigger_parts(rule, {}, persistence))] + NOTES.get(rule["id"], []) + [
                     section("Fields", para("One check, made on %d fields. Each value has its own page with its "
                                            "queries and effects. %s" % (len(places), note)),
                             table(["Field", "Value on this check", "Effect"], rows)),

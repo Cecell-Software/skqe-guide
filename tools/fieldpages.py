@@ -35,8 +35,6 @@ FIELD_NOTES = {
                                       "Quad 4; which bit is which box is not established.",
     ("ARMA.DNAM", "DNAM.weight_slider_male"): WEIGHT_MESHES % "male",
     ("ARMA.DNAM", "DNAM.weight_slider_female"): WEIGHT_MESHES % "female",
-    ("REFR.Record Header", "Record Header.flags"): "SkQE's list achr_head, for placed actors, names bit 15 Visible "
-                                                   "When Distant. The list for placed objects does not name it.",
 }
 NOT_A_NAME = re.compile(r"^(unknown|unused|data|flags|marker)\b", re.I)
 FORM_SQL = ("(SELECT name FROM plugins WHERE plugin_no = c.form_key >> 24) || ':' ||\n"
