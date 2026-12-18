@@ -568,6 +568,13 @@ class Fields:
         self.pattern_page(site)
         for s in built:
             self.datatype_page(site, s)
+        kinds = load_datatypes()
+        site.page("datatypes/index.html", "Data types",
+                  "<h1>Data types</h1>\n%s\n<ul class=\"types named\">%s</ul>" % (
+                      para("Every value type of a field, each with a page that lists the fields which have it."),
+                      "".join('<li><a href="%s/index.html">%s</a> %s</li>' % (s, esc(s), esc(" ".join(kinds[s][2][:2])))
+                              for s in built)),
+                  description="The data types of values in Skyrim SE plugins.")
         lists += ' | <a href="../patterns/index.html">Patterns</a>'
         lists += "".join(' | <a href="../datatypes/%s/index.html">%s data type</a>' % (s, s) for s in built)
         site.page("fields/index.html", "Record types",
@@ -576,7 +583,8 @@ class Fields:
                       lists, "".join(links)))
         self.list_pages(site)
         self.function_pages(site)
-        entries = [["patterns", "patterns/index.html", "the pattern language", 0, "pattern patterns"]]
+        entries = [["patterns", "patterns/index.html", "the pattern language", 0, "pattern patterns"],
+                   ["data types", "datatypes/index.html", "every data type", 0, "data type types value types"]]
         entries += [[s, "datatypes/%s/index.html" % s, "data type", 0, "data type"] for s in built]
         for rt in sorted(self.types):
             entries.append([rt, "fields/%s/index.html" % rt, "" if names[rt] == rt else names[rt], 0, "record type"])

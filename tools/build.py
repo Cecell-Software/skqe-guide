@@ -173,10 +173,11 @@ class Site:
             '<ul id="hits" hidden></ul></header>\n<main>\n%s\n</main>\n'
             '<footer><p><a href="%sindex.html">All families</a> | <a href="%stypes/index.html">Checks by record type</a> | '
             '<a href="%sfields/index.html">Record types and fields</a> | '
+            '<a href="%sdatatypes/index.html">Data types</a> | '
             '<a href="%sabout/index.html">About and licences</a></p>\n'
             '<p>Generated from SkQE source %s. Text: CC BY-SA 4.0; names taken from the catalog keep their '
             'own terms.</p></footer>\n%s\n</body>\n</html>\n')
-            % (esc(title), meta, esc(canonical), up, up, up, body, up, up, up, up, self.meta["skqe_commit"], tags))
+            % (esc(title), meta, esc(canonical), up, up, up, body, up, up, up, up, up, self.meta["skqe_commit"], tags))
 
     def redirect(self, rel, target, label):
         self.write(rel, (

@@ -293,11 +293,20 @@ class Check:
                 if not re.search(wanted, block):
                     self.fail("example does not show its type", rel, token)
 
+    def listings(self):
+        """Every listing has its index page, and the first page leads to it."""
+        home = self.read("index.html")
+        for name in ("datatypes", "enums", "flags", "functions", "fields", "types", "patterns"):
+            if not os.path.exists(os.path.join(self.site, name, "index.html")):
+                self.fail("listing without an index page", name + "/", "")
+            elif 'href="%s/index.html"' % name not in home:
+                self.fail("listing the first page does not link", "index.html", name)
+
     def search_index(self):
         with open(os.path.join(self.site, "assets", "search-fields.js"), encoding="utf-8") as f:
             entries = json.loads(f.read().split("=", 1)[1].rstrip(";\n"))
         targets = {e[1] for e in entries}
-        for want in ("patterns/index.html", "datatypes/formid/index.html"):
+        for want in ("patterns/index.html", "datatypes/index.html", "datatypes/formid/index.html"):
             if want not in targets:
                 self.fail("search does not offer a page", "assets/search-fields.js", want)
 
@@ -440,6 +449,7 @@ def main():
             title = re.search(r"<tr><th>Subrecord</th><td><code>([^<]*)</code>", text)
             check.field_page(m.group(1) + "." + html.unescape(title.group(1)), text, rel)
     check.search_index()
+    check.listings()
     if all(given):
         check.against_masters(a)
     total = 0

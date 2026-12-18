@@ -117,7 +117,7 @@ ARMO.DEST,"The start of the destruction data: the object's health, the number of
 ARMO.DMDL,The model file used by a destruction stage.
 ARMO.DMDS,Alternate textures for a destruction stage's model: which texture set replaces the textures of which named shape.
 ARMO.DMDT,Model information for a destruction stage's model: lists of file and folder name hashes.
-ARMO.DNAM,The armor rating and a condition level.
+ARMO.DNAM,"The armor rating. SkQE calls the third byte a condition level; that name is not settled, and the game was not found to read the byte."
 ARMO.DSTD,"One destruction stage: the health percentage it belongs to, its flags, damage per second, explosion and debris."
 ARMO.DSTF,Marks the end of one destruction stage.
 ARMO.EDID,The editor ID: the name that identifies the record in the Creation Kit.
@@ -308,16 +308,6 @@ IMAD.GIAD,The add values over time for the sky scale.
 IMAD.QIAD,The add values over time for the saturation.
 IMAD.RIAD,The add values over time for the brightness.
 IMAD.SIAD,The add values over time for the contrast.
-IMAD.HIAD,The add values of unused HDR setting 1.
-IMAD.IIAD,The add values of unused HDR setting 2.
-IMAD.JIAD,The add values of unused HDR setting 3.
-IMAD.KIAD,The add values of unused HDR setting 4.
-IMAD.LIAD,The add values of unused HDR setting 5.
-IMAD.MIAD,The add values of unused HDR setting 6.
-IMAD.NIAD,The add values of unused HDR setting 7.
-IMAD.OIAD,The add values of unused HDR setting 8.
-IMAD.PIAD,The add values of unused HDR setting 9.
-IMAD.TIAD,The add values of the unused cinematic setting.
 IMAD.RNAM,The radial blur strength over time.
 IMAD.WNAM,The depth of field strength over time.
 INFO.DNAM,The other topic info that this one takes its response data from.
@@ -343,8 +333,6 @@ SNDR.BNAM,"The frequency shift and variance, priority, volume variance and stati
 SNDR.LNAM,The looping setting and the rumble values.
 SOPM.FNAM,A set of flags.
 SOPM.SNAM,"One value for each of eight speaker channels: L, R, C, LFE, RL, RR, BL and BR."
-SOUN.FNAM,A text value.
-SOUN.SNDD,Bytes that SkQE does not break into values.
 TACT.FNAM,A set of flags.
 TACT.PNAM,"A color: red, green and blue."
 WEAP.NAM7,The looping sound of the weapon's attack.
