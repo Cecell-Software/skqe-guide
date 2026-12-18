@@ -9,7 +9,7 @@ import os
 import re
 
 import basecount
-from build import (ROOT, SKQE_W_RELEASE_NOTE, badge, code_block, esc, filled, natural, para, record_names, report,
+from build import (expect_text, ROOT, SKQE_W_RELEASE_NOTE, badge, code_block, esc, filled, natural, para, record_names, report,
                    table, type_label)
 from constructs import constructs
 import limits
@@ -265,7 +265,7 @@ class Encyclopedia(Fields):
             return "", "", [{"arm": arm, "when": place.get("when", ""), "types": types, "empty": empty, "rest": rest,
                              "selector": selector, "values": values}
                             for selector, values, types, empty in found]
-        sentence = re.sub(r"^it must ", "Must ", place.get("expect", rule["expect"]))
+        sentence = re.sub(r"^it must ", "Must ", expect_text(rule, place.get("expect", rule["expect"])))
         sentence = sentence[0].upper() + sentence[1:] + ("" if sentence.endswith(".") else ".")
         if rule["kind"] in ("enum", "flags_known_bits"):
             block = self.accepted_block(key, path, rule, place, up)

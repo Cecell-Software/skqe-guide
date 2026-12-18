@@ -386,13 +386,29 @@ def shown_field(rule, place):
     return place.get("name") or ", ".join(place["fields"])
 
 
+INFO_LIST = re.compile(r"^(?P<what>.+?) is information only(?: \((?P<why>.*)\))?$")
+
+
+def expect_text(rule, expect):
+    """What a check says it expects. An information-level check that lists things says what it lists."""
+    m = INFO_LIST.match(expect) if rule["severity"] == "info" else None
+    return "Lists " + m.group("what") if m else expect
+
+
 def trigger_parts(rule, place, persistence):
     """When the check reports a value, in words and as SkQE evaluates it."""
     if "target_type(v) in" in rule["expr"]:
         parts = [para("A value is reported when the FormID points at a record of a type the field does not accept%s."
                       % (", or is empty" if "v is not None" in rule["expr"] else ""))]
+    elif rule["severity"] == "info" and INFO_LIST.match(place.get("expect", rule["expect"])):
+        m = INFO_LIST.match(place.get("expect", rule["expect"]))
+        parts = [para("Lists %s." % m.group("what"))]
+        if m.group("why"):
+            parts.append(para("It is information only (%s)." % m.group("why")))
     else:
-        parts = [para("A value is reported when this is not true: %s." % place.get("expect", rule["expect"]))]
+        lead = ("Reported as information, not as a fault, when this is not true" if rule["severity"] == "info"
+                else "A value is reported when this is not true")
+        parts = [para("%s: %s." % (lead, place.get("expect", rule["expect"])))]
         if rule["status"] == "expr":
             parts.append("<p>Rule, as SkQE evaluates it (<code>v</code> is the value):</p>" + code_block(rule["expr"]))
     if place.get("when"):
@@ -551,6 +567,8 @@ def build(out):
         elif not place["leaf"] and rule["leaf"] and not place.get("name") and judged == "%s %s" % (rt, sig):
             judged += " (value %s)" % rule["leaf"]
         lead = "%s: %s." % (judged, ERROR_WORDS[rule["kind"]])
+        if expect_text(rule, rule["expect"]) != rule["expect"]:
+            lead = "%s: %s." % (judged, expect_text(rule, place.get("expect", rule["expect"])).replace("Lists ", "lists ", 1))
         trigger = trigger_parts(rule, place, persistence)
         if sig != "Record Header" and place["key"] in FIELD_KEYS:
             trigger.append('<p>The field, with what it may hold: <a href="%s%s#valid-data">%s %s</a>.</p>'
@@ -602,7 +620,7 @@ def build(out):
         if not hub:
             code_page("codes/%s/index.html" % code, rule, places[0], code)
             counts["single"] += 1
-            text = "%s: %s" % (field_name(places[0]), places[0].get("expect", rule["expect"]))
+            text = "%s: %s" % (field_name(places[0]), expect_text(rule, places[0].get("expect", rule["expect"])))
         else:
             states = []
             for p in places:
@@ -612,12 +630,12 @@ def build(out):
                 counts["field_pages"] += 1
                 rt, sig = p["key"].split(".", 1)
                 types[rt].append((rule["tier"], rule["settled"],
-                                  "%s: %s" % (field_name(p), p.get("expect", rule["expect"])), code, rel))
+                                  "%s: %s" % (field_name(p), expect_text(rule, p.get("expect", rule["expect"]))), code, rel))
             counts["hubs"] += 1
             overall = states[0] if len(set(states)) == 1 else "unconfirmed"
             effects[overall] += 1
             shown = ", ".join(types_here[:6]) + (" and %d more" % (len(types_here) - 6) if len(types_here) > 6 else "")
-            text = "%s: %s" % (shown, rule["expect"])
+            text = "%s: %s" % (shown, expect_text(rule, rule["expect"]))
             if len(set(states)) == 1:
                 note = "Every field below: %s." % LABELS[overall][1].lower()
             else:
@@ -632,7 +650,7 @@ def build(out):
                          if p["key"] in FIELD_KEYS and sig != "Record Header" else esc(p["key"]))
                 rows.append('<tr><td>%s</td><td><a href="%s/index.html">%s</a></td><td>%s</td></tr>'
                             % (entry, slug(p["key"]), esc(shown_field(rule, p)), effect_tag(state)))
-            body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(sentence(rule["expect"])),
+            body = ['<h1>%s</h1>' % code, '<p class="lead">%s</p>' % esc(sentence(expect_text(rule, rule["expect"]))),
                     '<p>%s %s <span class="old">also known as <code>%s</code></span></p>'
                     % (badge(rule["tier"], rule["settled"]), effect_tag(overall), esc(rule["id"])),
                     section("What triggers it", *trigger_parts(rule, {}, persistence))] + NOTES.get(rule["id"], []) + [

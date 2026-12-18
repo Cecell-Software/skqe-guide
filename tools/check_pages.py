@@ -66,6 +66,11 @@ class Check:
 
         with open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8") as f:
             catalog = json.load(f)
+        # an information-level check never "is reported when this is not true" as a fault
+        with open(os.path.join(ROOT, "data", "check_codes.csv"), encoding="utf-8", newline="") as f:
+            code_of = {r["old_id"]: r["code"] for r in csv.DictReader(f)}
+        self.info_codes = {code_of[r["id"]] for r in catalog["rules"]
+                           if r["severity"] == "info" and r["status"] != "off" and r["id"] in code_of}
         # what the catalogue records: (subrecord key, path) -> record types, from SkQE's editor ...
         self.described = {tuple(k.split("|", 1)): set(v) for k, v in self.data["targets"].items()}
         # ... and from its checks (the values they restrict, by name)
@@ -251,6 +256,9 @@ class Check:
             self.fail("note on the wrong value", rel, "CTDA.reference")
 
     def every_page(self, rel, text):
+        m_ = re.match(r"codes/([A-Z]+-\d+)/", rel)
+        if m_ and m_.group(1) in self.info_codes and "A value is reported when" in text:
+            self.fail("information-level check worded as a fault", rel, m_.group(1))
         m_ = re.match(r"fields/([^/]+)/index\.html$", rel)
         if m_ and '<p class="note">A record type.</p>' in text and '<section id="references">' not in text:
             self.fail("record page without References", rel, m_.group(1))
